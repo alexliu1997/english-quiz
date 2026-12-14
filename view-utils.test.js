@@ -1,0 +1,60 @@
+'use strict';
+// node view-utils.test.js
+const assert = require('assert');
+const V = require('./view-utils.js');
+
+let n = 0;
+function eq(actual, expected, msg) { assert.deepStrictEqual(actual, expected, msg); n++; }
+
+// 1. fmtClock
+eq(V.fmtClock(0), '00:00');
+eq(V.fmtClock(65), '01:05');
+eq(V.fmtClock(4500), '75:00');
+eq(V.fmtClock(-5), '00:00');
+
+// 2. pct
+eq(V.pct(1, 4), 25);
+eq(V.pct(2, 3), 67);
+eq(V.pct(0, 0), 0);
+
+// 3. bySkillRows：百分比低到高、同分依名稱
+eq(V.bySkillRows({ '字彙': { earned: 3, max: 4 }, '推論': { earned: 1, max: 4 }, '主旨': { earned: 1, max: 4 } }),
+  [
+    { skill: '主旨', earned: 1, max: 4, percent: 25 },
+    { skill: '推論', earned: 1, max: 4, percent: 25 },
+    { skill: '字彙', earned: 3, max: 4, percent: 75 }
+  ]);
+eq(V.bySkillRows(null), []);
+
+// 4. answerText：single 顯示選項文字、未作答、fill 多種寫法
+const single = { type: 'single', options: ['甲', '乙', '丙'] };
+eq(V.answerText(single, 1), '乙');
+eq(V.answerText(single, null), '（未作答）');
+eq(V.answerText({ type: 'fill' }, 'despite|in spite of'), 'despite／in spite of');
+eq(V.answerText({ type: 'fill' }, ''), '（未作答）');
+
+// 5. answerLines：match 每個 item 一列、逐項對錯
+const match = { type: 'match', items: ['brave', 'fast'], options: ['快速的', '勇敢的'] };
+eq(V.answerLines(match, [1, 1], [1, 0]), [
+  { label: 'brave', text: '勇敢的', correct: true },
+  { label: 'fast', text: '勇敢的', correct: false }
+]);
+eq(V.answerLines(match, [], [1, 0])[0].text, '（未作答）');
+// fill 大小寫/空白不敏感
+eq(V.answerLines({ type: 'fill' }, ' Despite ', 'despite|in spite of')[0].correct, true);
+
+// 6. sortSubmissions：新到舊、不改原陣列
+const list = [{ id: 'a', submittedAt: 100 }, { id: 'b', submittedAt: 300 }, { id: 'c', submittedAt: 200 }];
+eq(V.sortSubmissions(list).map(s => s.id), ['b', 'c', 'a']);
+eq(list.map(s => s.id), ['a', 'b', 'c']);
+
+// 7. fmtDate / fmtScore / splitTags / esc
+eq(V.fmtDate('not-a-date'), '');
+assert(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(V.fmtDate(1797213271527))); n++;
+eq(V.fmtScore(8), '8');
+eq(V.fmtScore(7.5), '7.5');
+eq(V.splitTags('字彙, 推論， 主旨、'), ['字彙', '推論', '主旨']);
+eq(V.splitTags(''), []);
+eq(V.esc('<a href="x">&\''), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;');
+
+console.log('ALL PASS (' + n + ' assertions)');

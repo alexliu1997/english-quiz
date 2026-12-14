@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刷題練習</title>
+<link rel="stylesheet" href="exam.css">
+</head>
+<body>
+<div id="app" class="app"></div>
+<script src="view-utils.js"></script>
+<script src="api-client.js"></script>
+<script src="mock-api.js"></script>
+<script src="exam.js"></script>
+<script src="result-view.js"></script>
+<script>
+'use strict';
+var V = window.QuizView;
+var params = new URLSearchParams(location.search);
+var MOCK = params.get('mock') === '1';
+var API = MOCK ? window.QuizMock : window.QuizAPI;
+if (MOCK && params.get('mockReset') === '1') window.QuizMock.reset();
+API.init(params.get('api') || localStorage.getItem('quizApiUrl') || '');
+
+var app = document.getElementById('app');
+var session = null; // 作答中的卷子 {title, exam, mode, paperId, questions, passages, minutes}
+
+function user() {
+  try { return JSON.parse(localStorage.getItem('quizUser') || 'null'); }
+  catch (e) { return null; }
+}
+function setUser(u) {
+  if (u) localStorage.setItem('quizUser', JSON.stringify(u));
+  else localStorage.removeItem('quizUser');
+}
+function prefs() {
+  try {
+    return Object.assign({ timer: true, resume: true },
+      JSON.parse(localStorage.getItem('quizPrefs') || '{}'));
+  } catch (e) { return { timer: true, resume: true }; }
+}
+function setPref(key, value) {
+  var p = prefs(); p[key] = value;
+  localStorage.setItem('quizPrefs', JSON.stringify(p));
+}
+API.onAuthError = function () {
+  setUser(null);
+  if (location.hash !== '#login') location.hash = '#login';
+  else render();
+};
+
+function head(title, nav) {
+  var u = user();
+  return '<div class="app-head"><h1>' + V.esc(title) + '</h1>' +
+    (u ? '<span class="muted">' + V.esc(u.name) + '（' + V.esc(u.account) + '）</span>' +
+      '<button class="btn" id="logout">登出</button>' : '') + '</div>' +
+    (u && nav !== false
+      ? '<nav class="app-nav">' +
+        '<a href="#home" class="' + (nav === 'home' ? 'on' : '') + '">首頁</a>' +
+        '<a href="#records" class="' + (nav === 'records' ? 'on' : '') + '">我的紀錄</a>' +
+        '</nav>' : '');
+}
+function bindHead() {
+  var btn = document.getElementById('logout');
+  if (btn) btn.addEventListener('click', function () {
+    API.logout(); setUser(null); location.hash = '#login';
+  });
+}
+function showError(el, e) {
+  el.innerHTML = '<div class="error">' + V.esc(e.message || e) + '</div>';
+}
+
+// ---------- 登入 / 註冊 ----------
+function viewLogin(mode) {
+  mode = mode || 'login';
+  app.innerHTML = head('刷題練習', false) +
+    '<div class="card"><h2>' + (mode === 'login' ? '登入' : '註冊') + '</h2>' +
+    '<div id="msg"></div>' +
+    (mode === 'register'
+      ? '<label class="field"><span>姓名</span><input id="name" autocomplete="name"></label>' : '') +
+    '<label class="field"><span>帳號</span><input id="account" autocomplete="username"></label>' +
+    '<label class="field"><span>密碼</span><input id="password" type="password" autocomplete="' +
+      (mode === 'login' ? 'current-password' : 'new-password') + '"></label>' +
+    (!MOCK
+      ? '<label class="field"><span>後端網址（Apps Script）</span><input id="apiUrl" value="' +
+        V.esc(params.get('api') || localStorage.getItem('quizApiUrl') || '') + '"></label>' : '') +
+    '<div class="row"><button class="btn primary" id="submit">' +
+      (mode === 'login' ? '登入' : '註冊') + '</button>' +
+      '<a href="#' + (mode === 'login' ? 'register' : 'login') + '">' +
+      (mode === 'login' ? '還沒有帳號？註冊' : '已有帳號？登入') + '</a></div>' +
+    (MOCK ? '<p class="muted">假後端模式（?mock=1）：學生 student01 / 123456、' +
+      '老師請開 teacher.html 用 teacher01 / 123456。新註冊的學生還沒被指派考試，' +
+      '登入後會看到「請等老師開通」。</p>' : '') +
+    '</div>';
+  document.getElementById('submit').addEventListener('click', function () {
+    var msg = document.getElementById('msg');
+    if (!MOCK) {
+      var url = document.getElementById('apiUrl').value.trim();
+      localStorage.setItem('quizApiUrl', url);
+      API.init(url);
+    }
+var account = document.getElementById('account').value.trim();
+    var password = document.getElementById('password').value;
+    var work = mode === 'register'
+      ? API.call('register', {
+          account: account, password: password,
+          name: document.getElementById('name').value.trim()
+        }).then(function () { return API.call('login', { account: account, password: password }); })
+      : API.call('login', { account: account, password: password });
+    work.then(function (data) {
+      setUser({ account: data.account, name: data.name, role: data.role });
+      location.hash = '#home';
+    }).catch(function (e) { showError(msg, e); });
+  });
+}
+
+// ---------- 首頁：被指派的考試 ----------
+function viewHome() {
+  app.innerHTML = head('首頁', 'home') + '<div id="body"><p class="muted">載入中…</p></div>';
+  bindHead();
+  API.call('listExams').then(function (data) {
+    var exams = data.exams || [];
+    if (exams.length === 0) {
+      document.getElementById('body').innerHTML =
+        '<div class="card"><h2>請等老師開通</h2>' +
+        '<p class="muted">你還沒有被指派任何考試，老師開通後重新整理就會出現。</p></div>';
+      return;
+    }
+    if (exams.length === 1) {
+      location.replace('#exam/' + encodeURIComponent(exams[0].exam));
+      return;
+    }
+    document.getElementById('body').innerHTML = exams.map(function (item) {
+      return '<div class="card row"><div class="grow"><h2>' + V.esc(item.exam) + '</h2>' +
+        '<span class="muted">' + item.papers.length + ' 份成卷</span></div>' +
+        '<a class="btn primary" href="#exam/' + encodeURIComponent(item.exam) + '">開始練習</a></div>';
+    }).join('');
+  }).catch(function (e) { showError(document.getElementById('body'), e); });
+}
+
+// ---------- 考試頁：成卷 + 電腦命題 ----------
+function viewExam(exam) {
+  var p = prefs();
+  app.innerHTML = head(exam, 'home') + '<div id="body"><p class="muted">載入中…</p></div>';
+  bindHead();
+  API.call('listExams').then(function (data) {
+    var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
+    if (!item) {
+      document.getElementById('body').innerHTML =
+        '<div class="error">你沒有被指派這場考試：' + V.esc(exam) + '</div>';
+      return;
+    }
+    var autoKey = 'quizAutoSession:' + user().account;
+    var savedAuto = null;
+    try { savedAuto = JSON.parse(localStorage.getItem(autoKey) || 'null'); } catch (e) {}
+
+    document.getElementById('body').innerHTML =
+      '<div class="card"><h2>作答設定</h2><div class="checks">' +
+        '<label><input type="checkbox" id="prefTimer"' + (p.timer ? ' checked' : '') +
+          '>計時倒數</label>' +
+        '<label><input type="checkbox" id="prefResume"' + (p.resume ? ' checked' : '') +
+          '>保留中途作答</label>' +
+      '</div></div>' +
+      (savedAuto && savedAuto.exam === exam
+        ? '<div class="notice row"><span class="grow">有一份未完成的電腦命題卷（' +
+          savedAuto.questions.length + ' 題）</span>' +
+          '<button class="btn primary" id="continueAuto">繼續作答</button>' +
+          '<button class="btn" id="discardAuto">放棄</button></div>' : '') +
+      '<div class="card"><h2>成卷練習</h2>' +
+      (item.papers.length ? item.papers.map(function (paper) {
+        return '<div class="list-item"><div class="grow"><strong>' + V.esc(paper.title) +
+          '</strong><div class="muted">' + paper.questionCount + ' 題・' +
+          paper.timeLimitMin + ' 分鐘</div></div>' +
+          '<button class="btn primary" data-paper="' + V.esc(paper.id) + '">開始</button></div>';
+      }).join('') : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
+      '</div>' +
+      '<div class="card"><h2>電腦命題</h2><div id="composeMsg"></div>' +
+        '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
+          ['single', 'fill', 'match'].map(function (t) {
+            var label = { single: '單選', fill: '填空', match: '配對' }[t];
+            return '<label><input type="checkbox" name="ctype" value="' + t + '">' + label + '</label>';
+          }).join('') + '</div></div>' +
+        '<label class="field"><span>能力標籤（逗號分隔，不填 = 全部）</span>' +
+'<input id="skills" placeholder="例如：字彙, 推論"></label>' +
+        '<div class="field"><span>難度（不勾 = 全部）</span><div class="checks">' +
+          [1, 2, 3, 4, 5].map(function (d) {
+            return '<label><input type="checkbox" name="cdiff" value="' + d + '">' + d + '</label>';
+          }).join('') + '</div></div>' +
+        '<label class="field"><span>題數</span>' +
+          '<input id="count" type="number" min="1" max="100" value="5"></label>' +
+        '<label class="field"><span>計時分鐘（開「計時倒數」時用）</span>' +
+          '<input id="minutes" type="number" min="1" max="180" value="10"></label>' +
+        '<button class="btn primary" id="compose">出題開始</button></div>';
+
+    document.getElementById('prefTimer').addEventListener('change', function (e) {
+      setPref('timer', e.target.checked);
+    });
+    document.getElementById('prefResume').addEventListener('change', function (e) {
+      setPref('resume', e.target.checked);
+    });
+    var cont = document.getElementById('continueAuto');
+    if (cont) cont.addEventListener('click', function () {
+      session = savedAuto;
+      location.hash = '#take';
+    });
+    var discard = document.getElementById('discardAuto');
+    if (discard) discard.addEventListener('click', function () {
+      localStorage.removeItem(autoKey);
+      localStorage.removeItem(resumeKeyFor('auto', exam));
+      render();
+    });
+    app.querySelectorAll('[data-paper]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        API.call('getPaper', { paperId: btn.getAttribute('data-paper') })
+          .then(function (data) {
+            session = {
+              title: data.paper.title, exam: data.paper.exam, mode: 'paper',
+              paperId: data.paper.id, questions: data.questions,
+              passages: data.passages, minutes: data.paper.timeLimitMin
+            };
+            location.hash = '#take';
+          })
+          .catch(function (e) {
+            btn.disabled = false;
+            showError(document.getElementById('composeMsg'), e);
+          });
+      });
+    });
+    document.getElementById('compose').addEventListener('click', function () {
+      var types = Array.from(app.querySelectorAll('[name=ctype]:checked'))
+        .map(function (x) { return x.value; });
+      var difficulties = Array.from(app.querySelectorAll('[name=cdiff]:checked'))
+        .map(function (x) { return Number(x.value); });
+      var count = Number(document.getElementById('count').value) || 5;
+      API.call('compose', {
+        opts: {
+          exam: exam, count: count, types: types,
+          skills: V.splitTags(document.getElementById('skills').value),
+          difficulties: difficulties
+        }
+      }).then(function (data) {
+        if (!data.questions.length) {
+          showError(document.getElementById('composeMsg'),
+            new Error('符合條件的題目不足，請放寬條件再試'));
+          return;
+        }
+        session = {
+          title: exam + ' 電腦命題', exam: exam, mode: 'auto', paperId: '',
+          questionIds: data.questionIds, questions: data.questions,
+          passages: data.passages,
+          minutes: Number(document.getElementById('minutes').value) || 10
+        };
+        if (prefs().resume) {
+          localStorage.setItem(autoKey, JSON.stringify(session));
+          localStorage.removeItem(resumeKeyFor('auto', exam)); // 新卷子，舊進度作廢
+        }
+        location.hash = '#take';
+      }).catch(function (e) { showError(document.getElementById('composeMsg'), e); });
+    });
+  }).catch(function (e) { showError(document.getElementById('body'), e); });
+}
+
+function resumeKeyFor(mode, key) {
+  return 'quizResume:' + user().account + ':' + mode + ':' + key;
+}
+
+// ---------- 作答 ----------
+function viewTake() {
+  if (!session) { location.replace('#home'); return; }
+  var p = prefs();
+  app.innerHTML = head(session.title, 'home') +
+    '<div id="takeMsg"></div><div id="examMount"></div>';
+  bindHead();
+  var resumeKey = p.resume
+? resumeKeyFor(session.mode, session.mode === 'paper' ? session.paperId : session.exam)
+    : null;
+  window.QuizExam.mount(document.getElementById('examMount'), {
+    title: session.title,
+    questions: session.questions,
+    passages: session.passages,
+    timer: { enabled: p.timer, minutes: session.minutes },
+    resumeKey: resumeKey,
+    onSubmit: function (answers) { submitAnswers(answers); }
+  });
+}
+
+function submitAnswers(answers) {
+  var msg = document.getElementById('takeMsg');
+  msg.innerHTML = '<div class="notice">交卷中…</div>';
+  var payload = session.mode === 'paper'
+    ? { mode: 'paper', paperId: session.paperId, answers: answers }
+    : { mode: 'auto', exam: session.exam, questionIds: session.questionIds, answers: answers };
+  API.call('submit', payload).then(function (data) {
+    localStorage.removeItem('quizAutoSession:' + user().account);
+    sessionStorage.setItem('quizLastResult', JSON.stringify(data));
+    session = null;
+    location.hash = '#result';
+  }).catch(function (e) {
+    msg.innerHTML = '<div class="error">交卷失敗：' + V.esc(e.message) +
+      ' <button class="btn" id="retrySubmit">重試交卷</button></div>';
+    document.getElementById('retrySubmit').addEventListener('click', function () {
+      submitAnswers(answers);
+    });
+  });
+}
+
+// ---------- 結果 / 紀錄 ----------
+function viewResult() {
+  var data = null;
+  try { data = JSON.parse(sessionStorage.getItem('quizLastResult') || 'null'); } catch (e) {}
+  app.innerHTML = head('作答結果', 'home') + '<div id="body"></div>' +
+    '<p><a class="btn" href="#home">回首頁</a> <a class="btn" href="#records">我的紀錄</a></p>';
+  bindHead();
+  if (!data) {
+    document.getElementById('body').innerHTML =
+      '<div class="card">沒有剛交卷的結果，請到「我的紀錄」查看。</div>';
+    return;
+  }
+  window.QuizResult.render(document.getElementById('body'), data, {});
+}
+
+function viewRecords() {
+  app.innerHTML = head('我的紀錄', 'records') + '<div id="body"><p class="muted">載入中…</p></div>';
+  bindHead();
+  API.call('mySubmissions').then(function (data) {
+    var list = V.sortSubmissions(data.submissions);
+    document.getElementById('body').innerHTML = '<div class="card">' +
+      (list.length ? list.map(function (s) {
+        return '<div class="list-item"><div class="grow"><strong>' + V.esc(s.exam) +
+          '</strong> ' + V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + ' 分' +
+          '<div class="muted">' + V.fmtDate(s.submittedAt) + '・' +
+          (s.mode === 'paper' ? '成卷' : '電腦命題') + '・' +
+          s.questionIds.length + ' 題</div></div>' +
+          '<a class="btn" href="#record/' + encodeURIComponent(s.id) + '">查看</a></div>';
+      }).join('') : '<p class="muted">還沒有作答紀錄。</p>') + '</div>';
+  }).catch(function (e) { showError(document.getElementById('body'), e); });
+}
+
+function viewRecord(id) {
+  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><p class="muted">載入中…</p></div>';
+  bindHead();
+  API.call('getSubmission', { id: id }).then(function (data) {
+    window.QuizResult.render(document.getElementById('body'), data.submission, {});
+  }).catch(function (e) { showError(document.getElementById('body'), e); });
+}
+
+// ---------- 路由 ----------
+function render() {
+  var hash = location.hash || '#home';
+  var u = user();
+  if (!u || !API.getToken()) {
+    if (hash === '#register') viewLogin('register');
+    else viewLogin('login');
+    return;
+  }
+  if (hash === '#login' || hash === '#register' || hash === '#home' || hash === '#') viewHome();
+  else if (hash.indexOf('#exam/') === 0) viewExam(decodeURIComponent(hash.slice(6)));
+  else if (hash === '#take') viewTake();
+  else if (hash === '#result') viewResult();
+  else if (hash === '#records') viewRecords();
+  else if (hash.indexOf('#record/') === 0) viewRecord(decodeURIComponent(hash.slice(8)));
+  else viewHome();
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>

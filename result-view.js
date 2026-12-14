@@ -1,0 +1,123 @@
+'use strict';
+
+// 結果頁元件：學生結果頁、老師檢討頁、列印頁共用。
+// QuizResult.render(el, submission, { printable })
+// submission 形狀（submit 回應或 getSubmission 的 submission 皆可）：
+//   { score, maxScore, bySkill, results:[{id,earned,max,correct,given,expected,explanation}],
+//     questions:[...含 options/items/passageId...], passages:[{id,title,text}],
+//     exam, name, submittedAt }
+// getSubmission 那包分數在 submission.result 裡，這裡自動攤平。
+// printable:true 時上方多顯示學生姓名、題組文章直接展開（不收合）。
+
+var QuizResult = (function () {
+  var V = (typeof QuizView !== 'undefined') ? QuizView
+    : (typeof window !== 'undefined' ? window.QuizView : null);
+
+  function normalize(submission) {
+    var s = submission || {};
+    var r = s.result || {};
+    return {
+      score: s.score !== undefined ? s.score : r.score,
+      maxScore: s.maxScore !== undefined ? s.maxScore : r.maxScore,
+      bySkill: s.bySkill || r.bySkill || {},
+      results: s.results || r.results || [],
+      questions: s.questions || [],
+      passages: s.passages || [],
+      answers: s.answers || {},
+      exam: s.exam || '',
+      name: s.name || '',
+      account: s.account || '',
+      submittedAt: s.submittedAt
+    };
+  }
+
+  function badge(result) {
+    if (result.correct) return '<span class="qr-badge ok">答對</span>';
+    if (result.earned > 0) return '<span class="qr-badge part">部分得分</span>';
+    return '<span class="qr-badge no">答錯</span>';
+  }
+
+  function linesHtml(question, value, expected) {
+    return V.answerLines(question, value, expected).map(function (line) {
+      var mark = line.correct === null ? '' : (line.correct ? ' ✓' : ' ✗');
+      return '<div class="qr-ans">' +
+        (line.label ? '<span class="label">' + V.esc(line.label) + '：</span>' : '') +
+        V.esc(line.text) + mark + '</div>';
+    }).join('');
+  }
+
+  function render(el, submission, opts) {
+    opts = opts || {};
+    var s = normalize(submission);
+    var byId = {};
+    s.questions.forEach(function (q) { byId[q.id] = q; });
+    var passageById = {};
+    s.passages.forEach(function (p) { passageById[p.id] = p; });
+
+    var head = '<div class="qr-head">' +
+      (opts.printable && (s.name || s.account)
+        ? '<div>學生：' + V.esc(s.name || s.account) +
+          (s.name && s.account ? '（' + V.esc(s.account) + '）' : '') + '</div>' : '') +
+      '<div class="qr-score">' + V.fmtScore(s.score) +
+        ' <small>/ ' + V.fmtScore(s.maxScore) + ' 分（' +
+        V.pct(s.score, s.maxScore) + '%）</small></div>' +
+      '<div class="muted">' +
+        [s.exam, V.fmtDate(s.submittedAt)].filter(Boolean).map(V.esc).join('・') +
+      '</div>';
+
+    var skillRows = V.bySkillRows(s.bySkill);
+    if (skillRows.length) {
+      head += '<h3>能力分數</h3>' + skillRows.map(function (row) {
+        return '<div class="qr-skill"><span class="name">' + V.esc(row.skill) + '</span>' +
+          '<span class="qr-bar"><i style="width:' + row.percent + '%"></i></span>' +
+          '<span class="nums">' + V.fmtScore(row.earned) + ' / ' +
+          V.fmtScore(row.max) + '（' + row.percent + '%）</span></div>';
+      }).join('');
+    }
+    head += '</div>';
+
+    var shownPassages = {};
+    var body = s.results.map(function (result, i) {
+      var q = byId[result.id] || {};
+      var passage = q.passageId ? passageById[q.passageId] : null;
+      var passageHtml = '';
+      if (passage && !shownPassages[passage.id]) {
+        shownPassages[passage.id] = true;
+        var inner = '<div class="passage"><strong>' + V.esc(passage.title) +
+          '</strong>\n' + V.esc(passage.text) + '</div>';
+        passageHtml = opts.printable
+          ? inner
+          : '<details><summary>文章：' + V.esc(passage.title) + '</summary>' +
+            inner + '</details>';
+      }
+      var given = result.given !== undefined ? result.given : s.answers[result.id];
+      var expected = result.expected !== undefined ? result.expected : result.answer;
+      return '<div class="qr-q">' +
+        '<div class="row"><strong>第 ' + (i + 1) + ' 題</strong>' + badge(result) +
+'<span class="muted">' + V.fmtScore(result.earned) + ' / ' +
+          V.fmtScore(result.max) + ' 分' +
+          (q.skill ? '・' + V.esc(q.skill) : '') + '</span></div>' +
+        passageHtml +
+        '<div class="stem">' + V.esc(q.stem || '') +
+          (q.image ? '<img alt="" src="' + V.esc(q.image) + '">' : '') + '</div>' +
+        '<div class="qr-ans"><span class="label">你的答案</span></div>' +
+        linesHtml(q, given, expected) +
+        '<div class="qr-ans"><span class="label">正確答案</span></div>' +
+        linesHtml(q, expected, undefined) +
+        (result.explanation || q.explanation
+          ? '<div class="qr-explain">詳解：' +
+            V.esc(result.explanation || q.explanation) + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    el.innerHTML = '<div class="qr">' + head + body + '</div>';
+  }
+
+  return { render: render };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = QuizResult;
+} else if (typeof window !== 'undefined') {
+  window.QuizResult = QuizResult;
+}

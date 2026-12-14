@@ -1,0 +1,122 @@
+'use strict';
+
+// 畫面共用純函式（index.html / teacher.html / result-view.js 共用，可在 Node 直接測）。
+// 瀏覽器掛 window.QuizView，Node 用 module.exports。
+
+var QuizView = (function () {
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  // 秒數 -> mm:ss（超過 59 分鐘時分鐘照樣往上加，例如 75:00）
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+  }
+
+  // 時間戳（毫秒）或日期字串 -> 2026/12/14 10:30；無效回 ''
+  function fmtDate(v) {
+    var t = typeof v === 'number' ? v : Date.parse(v);
+    if (!isFinite(t)) return '';
+    var d = new Date(t);
+    return d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function pct(earned, max) {
+    if (!max || max <= 0) return 0;
+    return Math.round(earned / max * 100);
+  }
+
+  // bySkill: { skill: {earned, max} } -> [{skill, earned, max, percent}]
+  // 依百分比由低到高排（弱的先看），同分依 skill 名稱排，結果穩定。
+  function bySkillRows(bySkill) {
+    return Object.keys(bySkill || {}).map(function (skill) {
+      var v = bySkill[skill] || {};
+      var earned = Number(v.earned) || 0;
+      var max = Number(v.max) || 0;
+      return { skill: skill, earned: earned, max: max, percent: pct(earned, max) };
+    }).sort(function (a, b) {
+      if (a.percent !== b.percent) return a.percent - b.percent;
+      return a.skill < b.skill ? -1 : (a.skill > b.skill ? 1 : 0);
+    });
+  }
+
+  // 單一答案值 -> 顯示文字（不含題型脈絡的版本，match 請用 answerLines）
+  function answerText(question, value) {
+    if (value === null || value === undefined || value === '') return '（未作答）';
+    if (!question) return String(value);
+    if (question.type === 'single') {
+      var opt = (question.options || [])[value];
+      return opt === undefined ? String(value) : String(opt);
+    }
+    if (question.type === 'fill') {
+      // 正確答案可能是 'a|b' 多種寫法，顯示時用「／」隔開
+      return String(value).split('|').join('／');
+    }
+    return String(value);
+  }
+
+  // 一題的答案 -> [{label, text, correct}]，match 每個 item 一列，其餘一列。
+  // expected 給了才判斷每一列對錯（match 逐項），沒給 correct 為 null。
+  function answerLines(question, value, expected) {
+    if (!question || question.type !== 'match') {
+      return [{
+        label: '',
+        text: answerText(question, value),
+        correct: expected === undefined ? null
+          : String(value) === String(expected) ||
+            (question && question.type === 'fill' &&
+              String(expected).split('|').map(function (s) {
+                return s.trim().toLowerCase();
+              }).indexOf(String(value || '').trim().toLowerCase()) !== -1)
+      }];
+    }
+    var given = Array.isArray(value) ? value : [];
+    var want = Array.isArray(expected) ? expected : [];
+    return (question.items || []).map(function (item, i) {
+      var opt = (question.options || [])[given[i]];
+      return {
+        label: String(item),
+        text: opt === undefined ? '（未作答）' : String(opt),
+        correct: expected === undefined ? null : given[i] === want[i]
+      };
+    });
+  }
+
+  // 作答紀錄依 submittedAt 由新到舊（不改原陣列）
+  function sortSubmissions(list) {
+    return (list || []).slice().sort(function (a, b) {
+      return (Number(b.submittedAt) || 0) - (Number(a.submittedAt) || 0);
+    });
+  }
+
+  // 分數顯示：整數不帶小數點，非整數最多一位
+  function fmtScore(n) {
+    n = Number(n) || 0;
+    return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+  }
+
+  // 'a, b，c' -> ['a','b','c']（能力標籤輸入用，空字串回 []）
+  function splitTags(text) {
+    return String(text || '').split(/[,，、]/)
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s !== ''; });
+  }
+
+  return {
+    esc: esc, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
+bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,
+    sortSubmissions: sortSubmissions, fmtScore: fmtScore, splitTags: splitTags
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = QuizView;
+} else if (typeof window !== 'undefined') {
+  window.QuizView = QuizView;
+}

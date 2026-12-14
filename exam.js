@@ -1,0 +1,299 @@
+
+'use strict';
+
+// 作答頁元件（自第一批 exam.html 拆出，QuizExam.mount 介面不變，含計時續作修正）。
+// 樣式在 exam.css；頁面需先載入 exam.css 再載入本檔。
+var QuizExam = (function () {
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function mount(el, opts) {
+    opts = opts || {};
+    var questions = opts.questions || [];
+    var passages = {};
+    (opts.passages || []).forEach(function (p) { passages[p.id] = p; });
+
+    var answers = {};
+    var marked = {};
+    var current = 0;
+    var ratio = 50; // split position, percent, clamped to 25-75
+    var submitted = false;
+    var timerId = null;
+    var remainSec = null;
+    if (opts.timer && opts.timer.enabled) {
+      remainSec = Math.max(0, Math.round((opts.timer.minutes || 0) * 60));
+    }
+
+    // Restore saved progress.
+    if (opts.resumeKey) {
+      try {
+        var saved = JSON.parse(localStorage.getItem(opts.resumeKey) || 'null');
+        if (saved) {
+          answers = saved.answers || {};
+          (saved.marked || []).forEach(function (id) { marked[id] = true; });
+          if (Number.isInteger(saved.current) &&
+              saved.current >= 0 && saved.current < questions.length) {
+            current = saved.current;
+          }
+          // Resume the countdown from the saved remaining seconds
+          // instead of restarting at the full time limit.
+          if (remainSec !== null && typeof saved.remainSec === 'number' &&
+              isFinite(saved.remainSec) && saved.remainSec >= 0) {
+            remainSec = Math.min(remainSec, Math.floor(saved.remainSec));
+          }
+        }
+      } catch (e) { /* corrupted storage: start fresh */ }
+    }
+
+    function save() {
+      if (!opts.resumeKey || submitted) return;
+      try {
+        localStorage.setItem(opts.resumeKey, JSON.stringify({
+          answers: answers,
+          marked: Object.keys(marked).filter(function (id) { return marked[id]; }),
+          current: current,
+          remainSec: remainSec
+        }));
+      } catch (e) { /* storage unavailable: continue without resume */ }
+    }
+
+    function isAnswered(q) {
+      if (!Object.prototype.hasOwnProperty.call(answers, q.id)) return false;
+      var v = answers[q.id];
+      if (q.type === 'fill') return typeof v === 'string' && v.trim() !== '';
+      if (q.type === 'match') {
+        return Array.isArray(v) && v.length === (q.items || []).length &&
+          v.every(function (x) { return x !== null && x !== undefined; });
+      }
+      return v !== null && v !== undefined;
+    }
+
+    function unansweredCount() {
+      return questions.filter(function (q) { return !isAnswered(q); }).length;
+    }
+
+    function submit(auto) {
+      if (submitted) return;
+      if (!auto) {
+        var n = unansweredCount();
+        var msg = n > 0
+          ? '還有 ' + n + ' 題未作答，確定要交卷嗎？'
+          : '全部題目都已作答，確定要交卷嗎？';
+        if (!window.confirm(msg)) return;
+      }
+      submitted = true;
+      if (timerId) clearInterval(timerId);
+      if (opts.resumeKey) {
+        try { localStorage.removeItem(opts.resumeKey); } catch (e) {}
+      }
+      render();
+      if (typeof opts.onSubmit === 'function') opts.onSubmit(answers);
+    }
+
+    function fmtTime(sec) {
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function stemHtml(q) {
+      var html = '<div class="qe-stem">' + esc(q.stem);
+      if (q.image) html += '<img alt="" src="' + esc(q.image) + '">';
+      return html + '</div>';
+    }
+
+    function answerHtml(q) {
+      if (q.type === 'fill') {
+        return '<input class="qe-fill" type="text" data-fill placeholder="請輸入答案" value="' +
+          esc(answers[q.id] || '') + '">';
+      }
+      if (q.type === 'match') {
+        var given = Array.isArray(answers[q.id]) ? answers[q.id] : [];
+        return (q.items || []).map(function (item, i) {
+var options = '<option value="">請選擇</option>' +
+            (q.options || []).map(function (opt, j) {
+              return '<option value="' + j + '"' +
+                (given[i] === j ? ' selected' : '') + '>' + esc(opt) + '</option>';
+            }).join('');
+          return '<div class="qe-match-row"><label>' + esc(item) +
+            '</label><select data-match="' + i + '">' + options + '</select></div>';
+        }).join('');
+      }
+      // single
+      return (q.options || []).map(function (opt, i) {
+        return '<button type="button" class="qe-opt' +
+          (answers[q.id] === i ? ' selected' : '') +
+          '" data-single="' + i + '">' + esc(opt) + '</button>';
+      }).join('');
+    }
+
+    function render() {
+      var q = questions[current];
+      var passage = q && q.passageId ? passages[q.passageId] : null;
+      var wide = window.innerWidth >= 768;
+      // Desktop: always split (passage/stem left, options right).
+      // Mobile: split top/bottom only for passage questions;
+      // short questions without a passage are not split.
+      var split = !!q && (wide || !!passage);
+      var vertical = split && !wide;
+
+      var nums = questions.map(function (item, i) {
+        var cls = 'qe-num' + (isAnswered(item) ? ' answered' : '') +
+          (marked[item.id] ? ' marked' : '') + (i === current ? ' current' : '');
+        return '<button type="button" class="' + cls + '" data-jump="' + i + '">' +
+          (i + 1) + '</button>';
+      }).join('');
+
+      var main;
+      if (!q) {
+        main = '<div class="qe-main"><div class="qe-pane">沒有題目。</div></div>';
+      } else if (split) {
+        var left = passage
+          ? '<div class="qe-pane qe-passage"><h2>' + esc(passage.title) +
+            '</h2><p>' + esc(passage.text) + '</p></div>'
+          : '<div class="qe-pane">' + stemHtml(q) + '</div>';
+        var right = '<div class="qe-pane">' +
+          (passage ? stemHtml(q) : '') + answerHtml(q) + '</div>';
+        var style = vertical
+          ? 'grid-template-rows:' + ratio + '% 8px 1fr'
+          : 'grid-template-columns:' + ratio + '% 8px 1fr';
+        main = '<div class="qe-main' + (vertical ? ' vertical' : '') +
+          '" data-main style="' + style + '">' + left +
+          '<div class="qe-divider" data-divider></div>' + right + '</div>';
+      } else {
+        main = '<div class="qe-main"><div class="qe-pane">' +
+          stemHtml(q) + answerHtml(q) + '</div></div>';
+      }
+
+      el.innerHTML =
+        '<div class="qe">' +
+          '<div class="qe-head"><h1>' + esc(opts.title || '作答') + '</h1>' +
+            (remainSec !== null
+              ? '<div class="qe-timer' + (remainSec <= 60 ? ' low' : '') +
+                '" data-timer>' + fmtTime(remainSec) + '</div>'
+              : '') +
+          '</div>' +
+          '<div class="qe-nums">' + nums + '</div>' +
+          main +
+          '<div class="qe-foot">' +
+            '<button type="button" class="qe-btn" data-prev' +
+              (current === 0 ? ' disabled' : '') + '>上一題</button>' +
+            '<button type="button" class="qe-btn" data-next' +
+              (current >= questions.length - 1 ? ' disabled' : '') + '>下一題</button>' +
+            '<button type="button" class="qe-btn' +
+              (q && marked[q.id] ? ' mark-on' : '') + '" data-mark>' +
+              (q && marked[q.id] ? '取消待檢查' : '標記待檢查') + '</button>' +
+            '<span class="qe-spacer"></span>' +
+            '<button type="button" class="qe-btn primary" data-submit' +
+              (submitted ? ' disabled' : '') + '>' +
+              (submitted ? '已交卷' : '交卷') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      bind(q, vertical);
+    }
+
+    function bind(q, vertical) {
+      el.querySelectorAll('[data-jump]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          current = Number(btn.getAttribute('data-jump'));
+          save(); render();
+        });
+      });
+      var prev = el.querySelector('[data-prev]');
+var next = el.querySelector('[data-next]');
+      var mark = el.querySelector('[data-mark]');
+      var submitBtn = el.querySelector('[data-submit]');
+      if (prev) prev.addEventListener('click', function () {
+        if (current > 0) { current--; save(); render(); }
+      });
+      if (next) next.addEventListener('click', function () {
+        if (current < questions.length - 1) { current++; save(); render(); }
+      });
+      if (mark && q) mark.addEventListener('click', function () {
+        marked[q.id] = !marked[q.id];
+        save(); render();
+      });
+      if (submitBtn) submitBtn.addEventListener('click', function () { submit(false); });
+      if (!q || submitted) return;
+
+      el.querySelectorAll('[data-single]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          answers[q.id] = Number(btn.getAttribute('data-single'));
+          save(); render();
+        });
+      });
+      var fill = el.querySelector('[data-fill]');
+      if (fill) fill.addEventListener('input', function () {
+        answers[q.id] = fill.value;
+        save();
+        // Refresh number bar without losing input focus.
+        el.querySelectorAll('[data-jump]').forEach(function (btn, i) {
+          btn.classList.toggle('answered', isAnswered(questions[i]));
+        });
+      });
+      el.querySelectorAll('[data-match]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var given = Array.isArray(answers[q.id])
+            ? answers[q.id].slice()
+            : (q.items || []).map(function () { return null; });
+          var i = Number(sel.getAttribute('data-match'));
+          given[i] = sel.value === '' ? null : Number(sel.value);
+          answers[q.id] = given;
+          save(); render();
+        });
+      });
+
+      var divider = el.querySelector('[data-divider]');
+      var main = el.querySelector('[data-main]');
+      if (divider && main) {
+        divider.addEventListener('pointerdown', function (ev) {
+          ev.preventDefault();
+          divider.setPointerCapture(ev.pointerId);
+          function move(e) {
+            var rect = main.getBoundingClientRect();
+            var pct = vertical
+              ? (e.clientY - rect.top) / rect.height * 100
+              : (e.clientX - rect.left) / rect.width * 100;
+            ratio = Math.min(75, Math.max(25, pct));
+            if (vertical) main.style.gridTemplateRows = ratio + '% 8px 1fr';
+            else main.style.gridTemplateColumns = ratio + '% 8px 1fr';
+          }
+          function up() {
+            divider.removeEventListener('pointermove', move);
+            divider.removeEventListener('pointerup', up);
+          }
+          divider.addEventListener('pointermove', move);
+          divider.addEventListener('pointerup', up);
+        });
+      }
+    }
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(render, 150);
+    });
+
+    if (remainSec !== null) {
+      timerId = setInterval(function () {
+        remainSec--;
+        var t = el.querySelector('[data-timer]');
+        if (t) {
+          t.textContent = fmtTime(Math.max(0, remainSec));
+          t.classList.toggle('low', remainSec <= 60);
+        }
+        if (remainSec <= 0) submit(true); // time up: auto-submit, no confirm
+        else save(); // persist remaining seconds so a reload resumes, not restarts
+      }, 1000);
+    }
+
+    render();
+  }
+
+  return { mount: mount };
+})();
+
+if (typeof window !== 'undefined') window.QuizExam = QuizExam;

@@ -1,0 +1,132 @@
+/* 共用樣式：CSS 變數沿用第一批 exam.html；含作答頁(qe-)、結果頁(qr-)、
+   學生/老師頁(app-) 與列印樣式，三個頁面都載入這一份。 */
+  :root{
+    --bg:#EEF2F7; --surface:#FFFFFF; --fg:#2A2F36; --muted:#5E6775;
+    --line:#E1E6ED; --accent:#0E8E75; --accent-soft:#DDF3EB;
+    --warn:#8A5A00; --warn-soft:#FBEFD2; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:'Noto Sans','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif}
+  .qe{max-width:1200px;margin:0 auto;padding:16px}
+  .qe-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .qe-head h1{font-size:20px;margin:0;flex:1}
+  .qe-timer{font-variant-numeric:tabular-nums;font-weight:700;padding:6px 12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+  .qe-timer.low{color:var(--warn);background:var(--warn-soft)}
+  .qe-nums{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .qe-num{min-width:36px;height:36px;padding:0 8px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit}
+  .qe-num.answered{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  .qe-num.marked{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+  .qe-num.current{outline:2px solid var(--accent);outline-offset:1px;font-weight:700}
+  .qe-main{display:grid;gap:0;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;min-height:420px}
+  .qe-pane{padding:20px;overflow:auto;line-height:1.7}
+  .qe-passage h2{margin-top:0;font-size:18px}
+  .qe-passage p{white-space:pre-wrap}
+  .qe-stem{font-size:17px;margin-bottom:16px;white-space:pre-wrap}
+  .qe-stem img{max-width:100%;display:block;margin:12px 0;border-radius:var(--radius)}
+  .qe-divider{background:var(--line);cursor:col-resize;touch-action:none;position:relative}
+  .qe-divider::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:48px;
+    border-radius:2px;background:var(--muted)}
+  .qe-main.vertical .qe-divider{cursor:row-resize}
+  .qe-main.vertical .qe-divider::after{width:48px;height:4px}
+  .qe-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;cursor:pointer;
+    background:var(--surface);color:var(--fg);border:1px solid var(--line);
+    border-radius:var(--radius);font:inherit}
+  .qe-opt:hover{border-color:var(--accent)}
+  .qe-opt.selected{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+  .qe-fill{width:100%;padding:12px 14px;font:inherit;color:var(--fg);
+    border:1px solid var(--line);border-radius:var(--radius)}
+  .qe-match-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+  .qe-match-row label{flex:1;min-width:140px}
+  .qe-match-row select{flex:1;min-width:160px;padding:10px;font:inherit;color:var(--fg);
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+  .qe-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .qe-btn{padding:10px 18px;border-radius:var(--radius);cursor:pointer;font:inherit;
+    border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+  .qe-btn:disabled{opacity:.45;cursor:default}
+  .qe-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .qe-btn.mark-on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+  .qe-spacer{flex:1}
+
+  /* ---- 學生 / 老師頁（index.html、teacher.html） ---- */
+  .app{max-width:880px;margin:0 auto;padding:16px}
+  .app-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .app-head h1{font-size:20px;margin:0;flex:1}
+  .app-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .app-nav a{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--muted);
+    background:var(--surface);border:1px solid var(--line)}
+.app-nav a.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:700}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:14px}
+  .card h2{margin:0 0 12px;font-size:17px}
+  .field{display:block;margin:12px 0}
+  .field span{display:block;margin-bottom:6px;color:var(--muted);font-size:14px}
+  .field input,.field select{width:100%;padding:12px 14px;font:inherit;color:var(--fg);
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+  .checks{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+  .checks label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .checks input{width:18px;height:18px;accent-color:var(--accent)}
+  .btn{padding:10px 18px;border-radius:var(--radius);cursor:pointer;font:inherit;
+    border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .row .grow{flex:1;min-width:160px}
+  .muted{color:var(--muted)}
+  .error{color:#B3261E;background:#FDECEA;border:1px solid #F3C2BE;
+    border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+  .notice{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);
+    border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+  .list-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:14px 0;border-bottom:1px solid var(--line)}
+  .list-item:last-child{border-bottom:none}
+  .table-wrap{overflow-x:auto}
+  table.students{border-collapse:collapse;width:100%;min-width:640px}
+  table.students th,table.students td{padding:10px 8px;text-align:left;
+    border-bottom:1px solid var(--line);vertical-align:middle}
+  table.students input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+
+  /* ---- 結果頁（result-view.js） ---- */
+  .qr{max-width:880px;margin:0 auto}
+  .qr-head{background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  .qr-score{font-size:34px;font-weight:700}
+  .qr-score small{font-size:16px;color:var(--muted);font-weight:400}
+  .qr-skill{display:flex;align-items:center;gap:12px;margin:8px 0}
+  .qr-skill .name{width:96px;flex:none}
+  .qr-skill .nums{width:110px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+  .qr-bar{flex:1;height:12px;background:var(--bg);border-radius:999px;overflow:hidden}
+  .qr-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .qr-q{background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  .qr-q .stem{font-size:16px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
+  .qr-q .stem img{max-width:100%;display:block;margin:12px 0;border-radius:var(--radius)}
+  .qr-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+  .qr-badge.ok{background:var(--accent-soft);color:var(--accent)}
+  .qr-badge.no{background:#FDECEA;color:#B3261E}
+  .qr-badge.part{background:var(--warn-soft);color:var(--warn)}
+  .qr-ans{margin:6px 0;line-height:1.7}
+  .qr-ans .label{color:var(--muted)}
+  .qr-explain{background:var(--bg);border-radius:var(--radius);padding:12px 14px;
+    margin-top:10px;line-height:1.7;white-space:pre-wrap}
+  .qr details{margin:10px 0}
+  .qr details summary{cursor:pointer;color:var(--accent);font-weight:700}
+  .qr .passage{line-height:1.7;white-space:pre-wrap}
+
+  /* ---- 列印（老師檢討頁「列印／存 PDF」） ---- */
+  @media print{
+    @page{size:A4;margin:14mm}
+    body{background:#fff}
+    .no-print,.app-nav,.app-head .btn{display:none !important}
+    .app{max-width:none;padding:0}
+    .qr-head,.qr-q{border:none;border-bottom:1px solid var(--line);
+      border-radius:0;padding:10px 0}
+    .qr-q{break-inside:avoid;page-break-inside:avoid}
+.qr details{display:block}
+    .qr details summary{display:none}
+    .qr-bar{border:1px solid var(--line)}
+    .qr-bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
