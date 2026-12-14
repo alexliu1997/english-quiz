@@ -7,6 +7,8 @@
 // 重置假資料：QuizMock.reset()，或開頁面時加 &mockReset=1（頁面有處理）。
 
 var QuizMock = (function () {
+  var splitTags = typeof module !== 'undefined' && module.exports
+    ? require('./view-utils.js').splitTags : QuizView.splitTags;
   var TOKEN_KEY = 'quizToken';
   var DB_KEY = 'quizMockDbV1';
   var EXAMS = ['會考', '學測', 'SAT', '多益', '雅思'];
@@ -193,7 +195,7 @@ var QuizMock = (function () {
   }
 
   function grade(questions, answers) {
-    var score = 0, maxScore = 0, bySkill = {};
+    var score = 0, maxScore = 0, bySkill = Object.create(null);
     var results = questions.map(function (qn) {
       var given = Object.prototype.hasOwnProperty.call(answers, qn.id) ? answers[qn.id] : null;
       var earned = 0;
@@ -207,10 +209,13 @@ var QuizMock = (function () {
         qn.answer.forEach(function (want, i) { if (given[i] === want) earned += qn.points; });
       }
       score += earned; maxScore += max;
-      var skill = qn.skill || '未分類';
-      if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
-      bySkill[skill].earned += earned;
-      bySkill[skill].max += max;
+      var skills = Array.from(new Set(splitTags(qn.skill)));
+      if (!skills.length) skills.push('未分類');
+      skills.forEach(function (skill) {
+        if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
+        bySkill[skill].earned += earned;
+        bySkill[skill].max += max;
+      });
       return {
         id: qn.id, earned: earned, max: max, correct: earned === max,
         given: clone(given), expected: clone(qn.answer),
@@ -242,12 +247,16 @@ var QuizMock = (function () {
       return { token: a.token, account: a.account, name: a.name, role: a.role };
     },
     listExams: function (p, user) {
+      var data = load();
       var exams = user.role === 'teacher' ? EXAMS.slice() : assignedExams(user.account);
       return {
         exams: exams.map(function (exam) {
           return {
             exam: exam,
-            papers: load().papers.filter(function (paper) { return paper.exam === exam; })
+            skills: Array.from(new Set(data.questions.filter(function (qn) {
+              return qn.exam === exam;
+            }).flatMap(function (qn) { return splitTags(qn.skill); }))).sort(),
+            papers: data.papers.filter(function (paper) { return paper.exam === exam; })
               .map(function (paper) {
                 return {
                   id: paper.id, title: paper.title,
@@ -277,7 +286,9 @@ var QuizMock = (function () {
       var pool = load().questions.filter(function (qn) {
         if (qn.exam !== opts.exam) return false;
         if (opts.types && opts.types.length && opts.types.indexOf(qn.type) === -1) return false;
-        if (opts.skills && opts.skills.length && opts.skills.indexOf(qn.skill) === -1) return false;
+        if (opts.skills && opts.skills.length && !splitTags(qn.skill).some(function (skill) {
+          return opts.skills.indexOf(skill) !== -1;
+        })) return false;
         if (opts.difficulties && opts.difficulties.length &&
             opts.difficulties.map(String).indexOf(String(qn.difficulty)) === -1) return false;
         return true;

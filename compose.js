@@ -17,6 +17,19 @@ function includesValue(list, value) {
   });
 }
 
+function splitSkills(value) {
+  return Array.from(new Set(String(value == null ? '' : value).split(/[,，、]/)
+    .map(function (s) { return s.trim(); }).filter(Boolean)));
+}
+
+function collectExamSkills(questions) {
+  var skills = new Set();
+  questions.forEach(function (q) {
+    splitSkills(q.skill).forEach(function (skill) { skills.add(skill); });
+  });
+  return Array.from(skills).sort();
+}
+
 function composeExam(questions, opts) {
   if (!Array.isArray(questions)) throw new Error('questions must be an array');
   opts = opts || {};
@@ -30,7 +43,9 @@ function composeExam(questions, opts) {
     if (Array.isArray(opts.types) && opts.types.length > 0 &&
         !includesValue(opts.types, q.type)) return false;
     if (Array.isArray(opts.skills) && opts.skills.length > 0 &&
-        !includesValue(opts.skills, q.skill)) return false;
+        !splitSkills(q.skill).some(function (skill) {
+          return includesValue(opts.skills, skill);
+        })) return false;
     if (Array.isArray(opts.difficulties) && opts.difficulties.length > 0 &&
         !includesValue(opts.difficulties, q.difficulty)) return false;
     return true;
@@ -77,8 +92,9 @@ function composeExam(questions, opts) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { composeExam: composeExam };
+  module.exports = { composeExam: composeExam, splitSkills: splitSkills, collectExamSkills: collectExamSkills };
 } else if (typeof window !== 'undefined') {
   window.QuizCore = window.QuizCore || {};
+  window.QuizCore.splitSkills = splitSkills;
   window.QuizCore.composeExam = composeExam;
 }

@@ -295,11 +295,14 @@ function actionLogin(req, db, deps) {
 function actionListExams(req, db, deps, user) {
   var exams = user.role === 'teacher' ? EXAMS.slice() : assignedExams(db, user.account);
   var papers = loadPapers(db);
+  var skillsFor = typeof module !== 'undefined' && module.exports
+    ? require('./compose.js').collectExamSkills : collectExamSkills;
   return {
     ok: true,
     exams: exams.map(function (exam) {
       return {
         exam: exam,
+        skills: skillsFor(loadQuestions(db, exam).list),
         papers: papers
           .filter(function (p) { return p.exam === exam; })
           .map(function (p) {
