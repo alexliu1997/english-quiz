@@ -135,13 +135,13 @@
     .qr-bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 
-/* 載入中進度條：來回移動；超過 5 秒顯示「伺服器回應較慢」 */
+/* 載入中進度條：來回移動；超過 15 秒顯示「伺服器回應較慢」 */
 .qz-loading{margin:24px 0;text-align:center}
 .qz-bar{position:relative;height:6px;max-width:320px;margin:0 auto 10px;border-radius:3px;background:rgba(127,127,127,.2);overflow:hidden}
 .qz-bar span{position:absolute;top:0;left:0;height:100%;width:35%;border-radius:3px;background:currentColor;opacity:.6;animation:qzSlide 1.2s ease-in-out infinite alternate}
 @keyframes qzSlide{from{transform:translateX(0)}to{transform:translateX(186%)}}
 .qz-loading p{margin:4px 0}
-.qz-slow{visibility:hidden;animation:qzShow 0s linear 5s forwards}
+.qz-slow{visibility:hidden;animation:qzShow 0s linear 15s forwards}
 @keyframes qzShow{to{visibility:visible}}
 @media (prefers-reduced-motion: reduce){
   .qz-bar span{animation:qzPulse 2s ease-in-out infinite alternate;width:100%;transform:none}
