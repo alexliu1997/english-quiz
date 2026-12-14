@@ -95,7 +95,7 @@ function viewLogin() {
 // ---------- 學生列表：指派 / 取消 / 重設密碼 ----------
 function viewStudents() {
   app.innerHTML = head('學生列表', 'students') +
-    '<div id="msg"></div><div id="body"><p class="muted">載入中…</p></div>';
+    '<div id="msg"></div><div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   API.call('listStudents').then(function (data) {
     var students = data.students || [];
@@ -157,7 +157,7 @@ document.getElementById('body').innerHTML =
 
 // ---------- 作答紀錄：依學生篩選 ----------
 function viewRecords(filterAccount) {
-  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><p class="muted">載入中…</p></div>';
+  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   Promise.all([
     API.call('listStudents'),
@@ -196,7 +196,7 @@ function viewRecord(id) {
     '<div class="row no-print" style="margin-bottom:14px">' +
     '<a class="btn" href="#records">回紀錄列表</a>' +
     '<button class="btn primary" id="print">列印／存 PDF</button></div>' +
-    '<div id="body"><p class="muted">載入中…</p></div>';
+    '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   document.getElementById('print').addEventListener('click', function () { window.print(); });
   API.call('getSubmission', { id: id }).then(function (data) {
