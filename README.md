@@ -5,6 +5,6 @@
 - `index.html`：學生頁（登入、註冊、考卷、電腦命題、作答紀錄）
 - `teacher.html`：老師頁（指派考試、重設密碼、看批改結果、列印）
 - `api.js`、`Code.gs`、`grading.js`、`compose.js`：貼到 Apps Script 的後端
-- 網址加 `?mock=1` 可用假資料試用；後端網址用 `?api=` 參數或登入頁的「後端網址」欄設定
+- 網址加 `?mock=1` 可用假資料試用；後端網址寫在 index.html 和 teacher.html 的 `DEFAULT_API`，網址加 `?api=` 可暫時改用別的後端
 
 測試：`node grading.test.js && node compose.test.js && node api.test.js && node view-utils.test.js`

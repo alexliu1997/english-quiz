@@ -20,7 +20,9 @@ var params = new URLSearchParams(location.search);
 var MOCK = params.get('mock') === '1';
 var API = MOCK ? window.QuizMock : window.QuizAPI;
 if (MOCK && params.get('mockReset') === '1') window.QuizMock.reset();
-API.init(params.get('api') || localStorage.getItem('quizApiUrl') || 'https://script.google.com/macros/s/AKfycbysdcQa_5xhTs__ix_iWNDc8umFidJJlXKZS6uZkAvs-9byoeJwgR3dvF90DTHE3M6RGg/exec');
+// 預設後端；網址加 ?api= 可改用別的後端
+var DEFAULT_API = 'https://script.google.com/macros/s/AKfycbysdcQa_5xhTs__ix_iWNDc8umFidJJlXKZS6uZkAvs-9byoeJwgR3dvF90DTHE3M6RGg/exec';
+API.init(params.get('api') || DEFAULT_API);
 
 var app = document.getElementById('app');
 var session = null; // 作答中的卷子 {title, exam, mode, paperId, questions, passages, minutes}
@@ -81,7 +83,7 @@ function viewLogin(mode) {
     '<label class="field"><span>帳號</span><input id="account" autocomplete="username"></label>' +
     '<label class="field"><span>密碼</span><input id="password" type="password" autocomplete="' +
       (mode === 'login' ? 'current-password' : 'new-password') + '"></label>' +
-    (!MOCK
+    (!MOCK && params.get('api') === null && !DEFAULT_API
       ? '<label class="field"><span>後端網址（Apps Script）</span><input id="apiUrl" value="' +
         V.esc(params.get('api') || localStorage.getItem('quizApiUrl') || '') + '"></label>' : '') +
     '<div class="row"><button class="btn primary" id="submit">' +
@@ -94,11 +96,8 @@ function viewLogin(mode) {
     '</div>';
   document.getElementById('submit').addEventListener('click', function () {
     var msg = document.getElementById('msg');
-    if (!MOCK) {
-      var url = document.getElementById('apiUrl').value.trim();
-      localStorage.setItem('quizApiUrl', url);
-      API.init(url);
-    }
+    var apiField = document.getElementById('apiUrl');
+    if (!MOCK && apiField) API.init(apiField.value.trim());
 var account = document.getElementById('account').value.trim();
     var password = document.getElementById('password').value;
     var work = mode === 'register'
