@@ -130,6 +130,17 @@ var options = '<option value="">請選擇</option>' +
       }).join('');
     }
 
+    // 文章內文＋文末單字註釋（獨立小框）
+    function passageBody(text) {
+      var V = typeof QuizView !== 'undefined' ? QuizView : null;
+      var g = V && V.splitGlossary ? V.splitGlossary(text) : { body: text, notes: [] };
+      return '<p>' + esc(g.body) + '</p>' + (g.notes.length
+        ? '<aside class="qe-gloss" aria-label="註"><div class="qe-gloss-h">註</div>' +
+          g.notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') +
+          '</aside>'
+        : '');
+    }
+
     function render() {
       var q = questions[current];
       var passage = q && q.passageId ? passages[q.passageId] : null;
@@ -155,7 +166,7 @@ var options = '<option value="">請選擇</option>' +
           ? '<div class="qe-pane qe-passage" data-passage="' + esc(passage.id) +
             '" tabindex="0" role="region" aria-label="閱讀文章：' +
             esc(passage.title) + '"><h2>' + esc(passage.title) +
-            '</h2><p>' + esc(passage.text) + '</p></div>'
+            '</h2>' + passageBody(passage.text) + '</div>'
           : '<div class="qe-pane">' + stemHtml(q) + '</div>';
         var right = '<div class="qe-pane" data-qpane="' + esc(q.id) + '">' +
           (passage ? stemHtml(q) : '') + answerHtml(q) + '</div>';

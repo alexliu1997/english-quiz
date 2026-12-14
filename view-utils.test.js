@@ -57,4 +57,11 @@ eq(V.splitTags('字彙, 推論， 主旨、'), ['字彙', '推論', '主旨']);
 eq(V.splitTags(''), []);
 eq(V.esc('<a href="x">&\''), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;');
 
+// 8. splitGlossary：【註】之後每行一個單字
+eq(V.splitGlossary('Hello.\n\n【註】\nIcelander 冰島人\nproduct 商品\n'),
+  { body: 'Hello.', notes: ['Icelander 冰島人', 'product 商品'] });
+eq(V.splitGlossary('No notes here.'), { body: 'No notes here.', notes: [] });
+eq(V.splitGlossary(''), { body: '', notes: [] });
+eq(V.splitGlossary('A 【註】 inline\n\nB'), { body: 'A 【註】 inline\n\nB', notes: [] });
+
 console.log('ALL PASS (' + n + ' assertions)');
