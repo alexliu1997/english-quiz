@@ -211,9 +211,9 @@ function render() {
   var u = user();
   if (!u || !API.getToken()) { viewLogin(); return; }
   if (u.role !== 'teacher') {
-    app.innerHTML = head('老師頁', false) +
-      '<div class="error">這個帳號不是老師，無法使用老師頁。</div>';
-    bindHead();
+    // 存的是學生身分（例如剛在試算表改成老師）：登出，請重新登入以取得新身分
+    API.logout();
+    viewLogin();
     return;
   }
   if (hash === '#students' || hash === '#login' || hash === '#') viewStudents();
