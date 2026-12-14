@@ -122,7 +122,7 @@ var account = document.getElementById('account').value.trim();
 
 // ---------- 首頁：被指派的考試 ----------
 function viewHome() {
-  app.innerHTML = head('首頁', 'home') + '<div id="body"><p class="muted">載入中…</p></div>';
+  app.innerHTML = head('首頁', 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   API.call('listExams').then(function (data) {
     var exams = data.exams || [];
@@ -147,7 +147,7 @@ function viewHome() {
 // ---------- 考試頁：成卷 + 電腦命題 ----------
 function viewExam(exam) {
   var p = prefs();
-  app.innerHTML = head(exam, 'home') + '<div id="body"><p class="muted">載入中…</p></div>';
+  app.innerHTML = head(exam, 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   API.call('listExams').then(function (data) {
     var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
@@ -457,7 +457,7 @@ function viewResult() {
 }
 
 function viewRecords() {
-  app.innerHTML = head('我的紀錄', 'records') + '<div id="body"><p class="muted">載入中…</p></div>';
+  app.innerHTML = head('我的紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   API.call('mySubmissions').then(function (data) {
     var list = V.sortSubmissions(data.submissions);
@@ -474,7 +474,7 @@ function viewRecords() {
 }
 
 function viewRecord(id) {
-  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><p class="muted">載入中…</p></div>';
+  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   API.call('getSubmission', { id: id }).then(function (data) {
     window.QuizResult.render(document.getElementById('body'), data.submission, {});
