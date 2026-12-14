@@ -85,4 +85,21 @@ try { gradeExam([q({ id: 'bad3', answer: 9 })], {}); }
 catch (e) { threw = /bad3/.test(e.message); }
 assert(threw, 'single answer out of range throws with id');
 
+// Multi-skill credit is per distinct tag, while exam totals stay per question.
+r = gradeExam([
+  q({ skill: ' 字彙, 推論，字彙、文法 ', points: 2 }),
+  q({ id: 'q2', skill: '推論', points: 3 }),
+  q({ id: 'q3', skill: ' ，、, ', points: 4 }),
+  q({ id: 'q4', skill: '' })
+], { q1: 1, q2: 0, q3: 1 });
+assert(r.score === 6 && r.maxScore === 10, 'each question counted once');
+assert(Object.keys(r.bySkill).length === 4, 'no combined or empty tags');
+['字彙', '文法'].forEach(function (tag) {
+  assert(r.bySkill[tag].earned === 2 && r.bySkill[tag].max === 2, 'distinct credit ' + tag);
+});
+assert(r.bySkill['推論'].earned === 2 && r.bySkill['推論'].max === 5, 'shared tag totals');
+assert(r.bySkill['未分類'].earned === 4 && r.bySkill['未分類'].max === 5, 'blank skills');
+r = gradeExam([q({ skill: '__proto__,constructor' })], { q1: 1 });
+assert(r.bySkill.__proto__.earned === 1 && r.bySkill.constructor.max === 1, 'reserved names');
+
 console.log('ALL PASS');

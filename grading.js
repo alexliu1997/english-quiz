@@ -76,7 +76,10 @@ function gradeExam(questions, answers) {
 
   var score = 0;
   var maxScore = 0;
-  var bySkill = {};
+  // compose.js provides the shared parser in Apps Script and browser scripts.
+  var parseSkills = typeof module !== 'undefined' && module.exports
+    ? require('./compose.js').splitSkills : splitSkills;
+  var bySkill = Object.create(null);
 
   var results = questions.map(function (question) {
     validateQuestion(question);
@@ -107,10 +110,13 @@ function gradeExam(questions, answers) {
     score += earned;
     maxScore += max;
 
-    var skill = question.skill || '未分類';
-    if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
-    bySkill[skill].earned += earned;
-    bySkill[skill].max += max;
+    var skills = parseSkills(question.skill);
+    if (!skills.length) skills.push('未分類');
+    skills.forEach(function (skill) {
+      if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
+      bySkill[skill].earned += earned;
+      bySkill[skill].max += max;
+    });
 
     return {
       id: question.id,

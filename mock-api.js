@@ -195,7 +195,7 @@ var QuizMock = (function () {
   }
 
   function grade(questions, answers) {
-    var score = 0, maxScore = 0, bySkill = {};
+    var score = 0, maxScore = 0, bySkill = Object.create(null);
     var results = questions.map(function (qn) {
       var given = Object.prototype.hasOwnProperty.call(answers, qn.id) ? answers[qn.id] : null;
       var earned = 0;
@@ -209,10 +209,13 @@ var QuizMock = (function () {
         qn.answer.forEach(function (want, i) { if (given[i] === want) earned += qn.points; });
       }
       score += earned; maxScore += max;
-      var skill = qn.skill || '未分類';
-      if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
-      bySkill[skill].earned += earned;
-      bySkill[skill].max += max;
+      var skills = Array.from(new Set(splitTags(qn.skill)));
+      if (!skills.length) skills.push('未分類');
+      skills.forEach(function (skill) {
+        if (!bySkill[skill]) bySkill[skill] = { earned: 0, max: 0 };
+        bySkill[skill].earned += earned;
+        bySkill[skill].max += max;
+      });
       return {
         id: qn.id, earned: earned, max: max, correct: earned === max,
         given: clone(given), expected: clone(qn.answer),

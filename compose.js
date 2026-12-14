@@ -18,8 +18,8 @@ function includesValue(list, value) {
 }
 
 function splitSkills(value) {
-  return String(value == null ? '' : value).split(/[,，、]/)
-    .map(function (s) { return s.trim(); }).filter(Boolean);
+  return Array.from(new Set(String(value == null ? '' : value).split(/[,，、]/)
+    .map(function (s) { return s.trim(); }).filter(Boolean)));
 }
 
 function collectExamSkills(questions) {
@@ -92,8 +92,9 @@ function composeExam(questions, opts) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { composeExam: composeExam, collectExamSkills: collectExamSkills };
+  module.exports = { composeExam: composeExam, splitSkills: splitSkills, collectExamSkills: collectExamSkills };
 } else if (typeof window !== 'undefined') {
   window.QuizCore = window.QuizCore || {};
+  window.QuizCore.splitSkills = splitSkills;
   window.QuizCore.composeExam = composeExam;
 }
