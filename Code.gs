@@ -158,3 +158,33 @@ function makeDb() {
     }
   };
 }
+
+// ---------- 第一次設定 ----------
+// 在 Apps Script 編輯器選 setupSheets 按「執行」：建立缺少的分頁和欄名列。
+// 已存在的分頁不動（不會清掉資料），可以重複執行。
+function setupSheets() {
+  var QUESTION_COLS = ['id', 'type', 'stem', 'image', 'options', 'items', 'answer',
+    'explanation', 'difficulty', 'skill', 'passageId', 'points'];
+  var tabs = {
+    '帳號': ['account', 'name', 'salt', 'hash', 'role', 'token', 'tokenExp', 'createdAt'],
+    '指派': ['account', 'exam'],
+    '文章': ['id', 'title', 'text'],
+    '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin'],
+    '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds', 'answers',
+      'score', 'maxScore', 'result', 'submittedAt']
+  };
+  ['會考', '學測', 'SAT', '多益', '雅思'].forEach(function (e) { tabs[e] = QUESTION_COLS; });
+  var ss = getSpreadsheet();
+  var made = [];
+  Object.keys(tabs).forEach(function (name) {
+    if (ss.getSheetByName(name)) return;
+    var sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, tabs[name].length).setValues([tabs[name]]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:Z').setNumberFormat('@'); // 純文字，避免 JSON 或帳號被轉成數字、日期
+    made.push(name);
+  });
+  var blank = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
+  if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
+  Logger.log(made.length ? '已建立：' + made.join('、') : '分頁都已存在，沒有改動');
+}
