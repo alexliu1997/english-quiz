@@ -195,6 +195,12 @@ function viewExam(exam) {
           [1, 2, 3, 4, 5].map(function (d) {
             return '<label><input type="checkbox" name="cdiff" value="' + d + '">' + d + '</label>';
           }).join('') + '</div></div>' +
+        '<div class="field"><span>過濾做過的題目</span><div class="checks">' +
+          '<label><input type="checkbox" id="cExclude" checked>排除做過的題目</label>' +
+          '<label><input type="checkbox" id="cRetry" checked>做錯的題目可以再出</label>' +
+          '</div><div class="row"><button class="btn" type="button" id="pickPapers">選擇要過濾的試卷</button>' +
+          '<span class="muted" id="pickInfo">做過的試卷全部過濾</span></div>' +
+          '<div id="pickPanel" class="pick-panel" hidden></div></div>' +
         '<label class="field"><span>題數</span>' +
           '<input id="count" type="number" min="1" max="100" value="5"></label>' +
         '<label class="field"><span>計時分鐘（開「計時倒數」時用）</span>' +
@@ -236,6 +242,91 @@ function viewExam(exam) {
           });
       });
     });
+    // ---- 過濾做過的題目 ----
+    // keepIds：學生取消勾選的作答紀錄，這幾份的題目可以再出；預設全部過濾。
+    var keepIds = [];
+    var doneList = null;
+    var paperTitle = {};
+    item.papers.forEach(function (paper) { paperTitle[paper.id] = paper.title; });
+    var cExclude = document.getElementById('cExclude');
+    var cRetry = document.getElementById('cRetry');
+    var pickBtn = document.getElementById('pickPapers');
+    var pickPanel = document.getElementById('pickPanel');
+    var pickInfo = document.getElementById('pickInfo');
+    function syncExclude() {
+      cRetry.disabled = pickBtn.disabled = !cExclude.checked;
+      if (!cExclude.checked) pickPanel.hidden = true;
+    }
+    cExclude.addEventListener('change', syncExclude);
+    function doneName(s) {
+      return s.mode === 'paper' && paperTitle[s.paperId]
+        ? paperTitle[s.paperId]
+        : '電腦命題（' + s.questionIds.length + ' 題）';
+    }
+    function updatePickInfo() {
+      if (!doneList) { pickInfo.textContent = '做過的試卷全部過濾'; return; }
+      var n = doneList.length;
+      var kept = doneList.filter(function (s) { return keepIds.indexOf(s.id) !== -1; }).length;
+      pickInfo.textContent = !n ? '這個考試還沒有做過的試卷'
+        : kept ? '過濾 ' + (n - kept) + ' / ' + n + ' 份' : '做過的 ' + n + ' 份全部過濾';
+    }
+    function renderPicker() {
+      if (!doneList.length) {
+        pickPanel.innerHTML = '<p class="muted">這個考試還沒有做過的試卷。</p>';
+        return;
+      }
+      pickPanel.innerHTML =
+        '<p class="muted">勾選的試卷，題目不會再出現。</p>' +
+        '<div class="pick-scroll"><table class="pick-table"><thead><tr>' +
+          '<th><input type="checkbox" id="pickAll" aria-label="全選"></th>' +
+          '<th>名稱</th><th>類型</th><th>分數</th><th>作答日</th></tr></thead><tbody>' +
+        doneList.map(function (s) {
+          return '<tr><td><input type="checkbox" name="pickSub" value="' + V.esc(s.id) + '"' +
+            (keepIds.indexOf(s.id) === -1 ? ' checked' : '') +
+            ' aria-label="' + V.esc(doneName(s)) + '"></td>' +
+            '<td>' + V.esc(doneName(s)) + '</td>' +
+            '<td>' + (s.mode === 'paper' ? '成卷' : '電腦命題') + '</td>' +
+            '<td>' + V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + '</td>' +
+            '<td>' + V.esc(V.fmtDate(s.submittedAt)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="row"><button class="btn" type="button" id="pickCancel">取消</button>' +
+        '<button class="btn primary" type="button" id="pickOk">確認</button></div>';
+      var boxes = pickPanel.querySelectorAll('[name=pickSub]');
+      var all = document.getElementById('pickAll');
+      function syncAll() {
+        var on = Array.prototype.filter.call(boxes, function (b) { return b.checked; }).length;
+        all.checked = on === boxes.length;
+        all.indeterminate = on > 0 && on < boxes.length;
+      }
+      syncAll();
+      boxes.forEach(function (b) { b.addEventListener('change', syncAll); });
+      all.addEventListener('change', function () {
+        boxes.forEach(function (b) { b.checked = all.checked; });
+        syncAll();
+      });
+      document.getElementById('pickCancel').addEventListener('click', function () {
+        pickPanel.hidden = true;
+      });
+      document.getElementById('pickOk').addEventListener('click', function () {
+        keepIds = Array.prototype.filter.call(boxes, function (b) { return !b.checked; })
+          .map(function (b) { return b.value; });
+        pickPanel.hidden = true;
+        updatePickInfo();
+      });
+    }
+    pickBtn.addEventListener('click', function () {
+      if (!pickPanel.hidden) { pickPanel.hidden = true; return; }
+      pickPanel.hidden = false;
+      if (doneList) { renderPicker(); return; }
+      pickPanel.innerHTML = '<p class="muted">載入中…</p>';
+      API.call('mySubmissions').then(function (data) {
+        doneList = V.sortSubmissions(data.submissions || [])
+          .filter(function (s) { return s.exam === exam; });
+        updatePickInfo();
+        renderPicker();
+      }).catch(function (e) { showError(pickPanel, e); });
+    });
+
     document.getElementById('compose').addEventListener('click', function () {
       var types = Array.from(app.querySelectorAll('[name=ctype]:checked'))
         .map(function (x) { return x.value; });
@@ -247,12 +338,17 @@ function viewExam(exam) {
           exam: exam, count: count, types: types,
           skills: Array.from(app.querySelectorAll('[name=cskill]:checked'))
             .map(function (x) { return x.value; }),
-          difficulties: difficulties
+          difficulties: difficulties,
+          excludeDone: cExclude.checked,
+          retryWrong: cExclude.checked && cRetry.checked,
+          keepSubmissionIds: cExclude.checked ? keepIds : []
         }
       }).then(function (data) {
+        var msg = document.getElementById('composeMsg');
         if (!data.questions.length) {
-          showError(document.getElementById('composeMsg'),
-            new Error('符合條件的題目不足，請放寬條件再試'));
+          showError(msg, new Error(data.excludeDone
+            ? '符合條件的新題目都做過了，可以放寬條件，或取消「排除做過的題目」'
+            : '符合條件的題目不足，請放寬條件再試'));
           return;
         }
         session = {
@@ -261,14 +357,26 @@ function viewExam(exam) {
           passages: data.passages,
           minutes: Number(document.getElementById('minutes').value) || 10
         };
-        if (prefs().resume) {
-          session.attemptId = newAttemptId();
-          try {
-            localStorage.setItem(autoKey, JSON.stringify(session));
-            localStorage.removeItem(resumeKeyFor('auto', exam));
-          } catch (_) { session.backupFailed = true; }
+        function start() {
+          if (prefs().resume) {
+            session.attemptId = newAttemptId();
+            try {
+              localStorage.setItem(autoKey, JSON.stringify(session));
+              localStorage.removeItem(resumeKeyFor('auto', exam));
+            } catch (_) { session.backupFailed = true; }
+          }
+          location.hash = '#take';
         }
-        location.hash = '#take';
+        if (data.excludeDone && data.shortBy > 0) {
+          // 新題目不夠：照實給剩下的題數，不補舊題；讓學生決定要不要開始
+          msg.innerHTML = '<div class="notice row"><span class="grow">符合條件的新題目只剩 ' +
+            data.questions.length + ' 題</span>' +
+            '<button class="btn primary" type="button" id="startShort">用這 ' +
+            data.questions.length + ' 題開始</button></div>';
+          document.getElementById('startShort').addEventListener('click', start);
+          return;
+        }
+        start();
       }).catch(function (e) { showError(document.getElementById('composeMsg'), e); });
     });
   }).catch(function (e) { showError(document.getElementById('body'), e); });

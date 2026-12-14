@@ -338,4 +338,46 @@ assert(db.rows('帳號').filter(function (r) {
   return r.account === 'student1';
 })[0].name === nameBefore, 'failed update writes nothing (no partial patch)');
 
+// 23. 電腦命題排除做過的題目：只看自己的紀錄、做錯可再出、可取消勾選某份、題目不夠就少給
+(function testExcludeDone() {
+  var db3 = makeDb(true);
+  function call3(req) { return handle(req, db3, deps); }
+  db3.append('指派', { account: '*', exam: '會考' });
+  ['e1', 'e2', 'e3', 'e4'].forEach(function (id) { db3.append('會考', q(id, '會考')); });
+  db3.append('卷子', { id: 'ep1', exam: '會考', title: '卷一',
+    questionIds: JSON.stringify(['e1', 'e2']), timeLimitMin: 10 });
+  db3.append('卷子', { id: 'ep2', exam: '會考', title: '卷二',
+    questionIds: JSON.stringify(['e3']), timeLimitMin: 10 });
+  call3({ action: 'register', account: 'stuaa1', password: 'secret1', name: 'A' });
+  call3({ action: 'register', account: 'stubb2', password: 'secret2', name: 'B' });
+  var ta = call3({ action: 'login', account: 'stuaa1', password: 'secret1' }).token;
+  var tb = call3({ action: 'login', account: 'stubb2', password: 'secret2' }).token;
+  // A：卷一 e1 答對、e2 答錯；卷二 e3 答對
+  var s1 = call3({ action: 'submit', token: ta, mode: 'paper', paperId: 'ep1', answers: { e1: 1, e2: 0 } });
+  var s2 = call3({ action: 'submit', token: ta, mode: 'paper', paperId: 'ep2', answers: { e3: 1 } });
+  assert(s1.ok && s2.ok, 'exclude setup submits ok');
+  function ids(res) { return res.questionIds.slice().sort().join(); }
+  function comp(token, extra) {
+    return call3({ action: 'compose', token: token,
+      opts: Object.assign({ exam: '會考', count: 4, seed: 7 }, extra) });
+  }
+  var r0 = comp(ta, {});
+  assert(r0.ok && ids(r0) === 'e1,e2,e3,e4' && r0.excludeDone === false, 'no exclusion by default');
+  var r1 = comp(ta, { excludeDone: true });
+  assert(ids(r1) === 'e4' && r1.total === 1 && r1.shortBy === 3, 'exclude all done, short pool');
+  var r2 = comp(ta, { excludeDone: true, retryWrong: true });
+  assert(ids(r2) === 'e2,e4' && r2.shortBy === 2, 'wrong answers may come back');
+  var r3 = comp(ta, { excludeDone: true, keepSubmissionIds: [s2.submissionId] });
+  assert(ids(r3) === 'e3,e4', 'unticked paper lets its questions back');
+  var r4 = comp(ta, { excludeDone: true, retryWrong: true, keepSubmissionIds: [s1.submissionId] });
+  assert(ids(r4) === 'e1,e2,e4', 'unticked paper + retryWrong');
+  var r5 = comp(tb, { excludeDone: true });
+  assert(ids(r5) === 'e1,e2,e3,e4', 'other students history not used');
+  // 同一題錯過又答對 -> retryWrong 也排除
+  call3({ action: 'submit', token: ta, mode: 'paper', paperId: 'ep1', answers: { e1: 1, e2: 1 } });
+  var r6 = comp(ta, { excludeDone: true, retryWrong: true });
+  assert(ids(r6) === 'e4', 'right later counts as done');
+  assert(!comp(ta, { excludeDone: true, keepSubmissionIds: 'x' }).ok, 'keepSubmissionIds must be array');
+})();
+
 console.log('ALL PASS (' + passed + ' assertions)');

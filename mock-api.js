@@ -283,7 +283,20 @@ var QuizMock = (function () {
     compose: function (p, user) {
       var opts = p.opts || {};
       requireExamAccess(user, opts.exam || '');
+      // 排除做過的題目（同 api.js 的 doneQuestionIds）
+      var done = {};
+      if (opts.excludeDone === true) {
+        var keep = opts.keepSubmissionIds || [];
+        load().submissions.forEach(function (s) {
+          if (s.account !== user.account || keep.indexOf(s.id) !== -1) return;
+          var results = s.result && s.result.results;
+          if (opts.retryWrong === true && Array.isArray(results)) {
+            results.forEach(function (r) { if (r.correct === true) done[r.id] = true; });
+          } else s.questionIds.forEach(function (id) { done[id] = true; });
+        });
+      }
       var pool = load().questions.filter(function (qn) {
+        if (done[qn.id]) return false;
         if (qn.exam !== opts.exam) return false;
         if (opts.types && opts.types.length && opts.types.indexOf(qn.type) === -1) return false;
         if (opts.skills && opts.skills.length && !splitTags(qn.skill).some(function (skill) {
@@ -310,6 +323,7 @@ var QuizMock = (function () {
         questionIds: picked.map(function (qn) { return qn.id; }),
         total: picked.length,
         shortBy: (opts.count || 0) - picked.length,
+        excludeDone: opts.excludeDone === true,
         questions: picked.map(strip),
         passages: passagesFor(picked)
       };

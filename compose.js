@@ -37,7 +37,14 @@ function composeExam(questions, opts) {
     throw new Error('count must be a positive integer');
   }
 
+  // 排除清單（例如學生做過的題目）：先拿掉再分組，題組只剩沒做過的題目。
+  var excluded = {};
+  (Array.isArray(opts.excludeIds) ? opts.excludeIds : []).forEach(function (id) {
+    excluded[String(id)] = true;
+  });
+
   var filtered = questions.filter(function (q) {
+    if (excluded[String(q.id)]) return false;
     if (opts.exam !== undefined && opts.exam !== null && opts.exam !== '' &&
         q.exam !== opts.exam) return false;
     if (Array.isArray(opts.types) && opts.types.length > 0 &&

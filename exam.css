@@ -97,6 +97,12 @@
   .muted{color:var(--muted)}
   .error{color:#B3261E;background:#FDECEA;border:1px solid #F3C2BE;
     border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+  .pick-panel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius)}
+  .pick-scroll{max-height:320px;overflow:auto;margin:8px 0}
+  .pick-table{width:100%;border-collapse:collapse;font-size:14px}
+  .pick-table th,.pick-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  .pick-table th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--surface)}
+  .pick-table input{width:18px;height:18px;accent-color:var(--accent)}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);
     border-radius:var(--radius);padding:12px 14px;margin:12px 0}
   .list-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
