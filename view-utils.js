@@ -10,6 +10,19 @@ var QuizView = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // 文章最後的單字註釋：一行「【註】」之後每行一個單字。
+  // 回傳 {body, notes}；沒有【註】就整篇當內文。
+  function splitGlossary(text) {
+    var t = String(text === null || text === undefined ? '' : text);
+    var m = t.match(/\n*^【註】[ \t]*$/m);
+    if (!m) return { body: t, notes: [] };
+    var body = t.slice(0, m.index).replace(/\s+$/, '');
+    var notes = t.slice(m.index + m[0].length).split('\n')
+      .map(function (x) { return x.trim(); })
+      .filter(function (x) { return x; });
+    return { body: body, notes: notes };
+  }
+
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
   // 秒數 -> mm:ss（超過 59 分鐘時分鐘照樣往上加，例如 75:00）
@@ -109,7 +122,7 @@ var QuizView = (function () {
   }
 
   return {
-    esc: esc, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
+    esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
 bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,
     sortSubmissions: sortSubmissions, fmtScore: fmtScore, splitTags: splitTags
   };

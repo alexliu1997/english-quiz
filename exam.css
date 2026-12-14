@@ -7,7 +7,8 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);
-    font-family:'Noto Sans','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif}
+    font-family:-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,
+    'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif}
   .qe{max-width:1200px;margin:0 auto;padding:16px}
   .qe-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .qe-head h1{font-size:20px;margin:0;flex:1}
@@ -30,6 +31,10 @@
   .qe-pane{padding:20px;overflow:auto;line-height:1.7}
   .qe-passage h2{margin-top:0;font-size:18px}
   .qe-passage p{white-space:pre-wrap}
+  /* 文末單字註釋：和內文分開的小框 */
+  .qe-gloss{margin:16px 0 4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;line-height:1.6;color:var(--muted);background:var(--bg)}
+  .qe-gloss-h{font-weight:700;margin-bottom:2px}
   /* 有閱讀文章的題目：整塊固定在一個畫面高，文章和題目各自捲動 */
   .qe-main.qe-reading{height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:360px}
   .qe-main.qe-reading .qe-pane{min-height:0;overscroll-behavior:contain}

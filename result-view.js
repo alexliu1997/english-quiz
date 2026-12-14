@@ -83,8 +83,13 @@ var QuizResult = (function () {
       var passageHtml = '';
       if (passage && !shownPassages[passage.id]) {
         shownPassages[passage.id] = true;
+        var g = V.splitGlossary(passage.text);
         var inner = '<div class="passage"><strong>' + V.esc(passage.title) +
-          '</strong>\n' + V.esc(passage.text) + '</div>';
+          '</strong>\n' + V.esc(g.body) + '</div>' + (g.notes.length
+            ? '<aside class="qe-gloss" aria-label="註"><div class="qe-gloss-h">註</div>' +
+              g.notes.map(function (n) { return '<div>' + V.esc(n) + '</div>'; }).join('') +
+              '</aside>'
+            : '');
         passageHtml = opts.printable
           ? inner
           : '<details><summary>文章：' + V.esc(passage.title) + '</summary>' +
