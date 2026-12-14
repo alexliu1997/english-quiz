@@ -20,7 +20,7 @@ var params = new URLSearchParams(location.search);
 var MOCK = params.get('mock') === '1';
 var API = MOCK ? window.QuizMock : window.QuizAPI;
 if (MOCK && params.get('mockReset') === '1') window.QuizMock.reset();
-API.init(params.get('api') || localStorage.getItem('quizApiUrl') || '');
+API.init(params.get('api') || localStorage.getItem('quizApiUrl') || 'https://script.google.com/macros/s/AKfycbysdcQa_5xhTs__ix_iWNDc8umFidJJlXKZS6uZkAvs-9byoeJwgR3dvF90DTHE3M6RGg/exec');
 
 var app = document.getElementById('app');
 var session = null; // 作答中的卷子 {title, exam, mode, paperId, questions, passages, minutes}
