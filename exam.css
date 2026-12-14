@@ -20,6 +20,11 @@
   .qe-num.answered{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
   .qe-num.marked{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
   .qe-num.current{outline:2px solid var(--accent);outline-offset:1px;font-weight:700}
+  /* 電腦上題號縮小，34 題左右一排放得下，題數多最多兩排；手機維持原大小方便點 */
+  @media (min-width:768px){
+    .qe-nums{gap:4px;margin-bottom:10px}
+    .qe-num{min-width:26px;height:26px;padding:0 4px;border-radius:6px;font-size:13px}
+  }
   .qe-main{display:grid;gap:0;background:var(--surface);border:1px solid var(--line);
     border-radius:var(--radius);overflow:hidden;min-height:420px}
   .qe-pane{padding:20px;overflow:auto;line-height:1.7}
