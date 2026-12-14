@@ -152,21 +152,35 @@ var options = '<option value="">請選擇</option>' +
         main = '<div class="qe-main"><div class="qe-pane">沒有題目。</div></div>';
       } else if (split) {
         var left = passage
-          ? '<div class="qe-pane qe-passage"><h2>' + esc(passage.title) +
+          ? '<div class="qe-pane qe-passage" data-passage="' + esc(passage.id) +
+            '" tabindex="0" role="region" aria-label="閱讀文章：' +
+            esc(passage.title) + '"><h2>' + esc(passage.title) +
             '</h2><p>' + esc(passage.text) + '</p></div>'
           : '<div class="qe-pane">' + stemHtml(q) + '</div>';
-        var right = '<div class="qe-pane">' +
+        var right = '<div class="qe-pane" data-qpane="' + esc(q.id) + '">' +
           (passage ? stemHtml(q) : '') + answerHtml(q) + '</div>';
         var style = vertical
           ? 'grid-template-rows:' + ratio + '% 8px 1fr'
           : 'grid-template-columns:' + ratio + '% 8px 1fr';
         main = '<div class="qe-main' + (vertical ? ' vertical' : '') +
+          (passage ? ' qe-reading' : '') +
           '" data-main style="' + style + '">' + left +
           '<div class="qe-divider" data-divider></div>' + right + '</div>';
       } else {
         main = '<div class="qe-main"><div class="qe-pane">' +
           stemHtml(q) + answerHtml(q) + '</div></div>';
       }
+
+      // 長文章自己捲動：重畫前記住捲動位置，同一篇文章／同一題就還原，
+      // 避免點選項後文章跳回頂端。
+      var oldPassage = el.querySelector('[data-passage]');
+      var oldQPane = el.querySelector('[data-qpane]');
+      var keepPassage = oldPassage && passage &&
+        oldPassage.getAttribute('data-passage') === String(passage.id)
+        ? oldPassage.scrollTop : 0;
+      var keepQPane = oldQPane && q &&
+        oldQPane.getAttribute('data-qpane') === String(q.id)
+        ? oldQPane.scrollTop : 0;
 
       el.innerHTML =
         '<div class="qe">' +
@@ -193,6 +207,11 @@ var options = '<option value="">請選擇</option>' +
             '</span>' +
           '</div>' +
         '</div>';
+
+      var newPassage = el.querySelector('[data-passage]');
+      if (newPassage && keepPassage) newPassage.scrollTop = keepPassage;
+      var newQPane = el.querySelector('[data-qpane]');
+      if (newQPane && keepQPane) newQPane.scrollTop = keepQPane;
 
       bind(q, vertical);
     }
