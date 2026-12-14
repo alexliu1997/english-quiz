@@ -78,7 +78,7 @@ function showError(el, e) {
 // ---------- 登入 / 註冊 ----------
 function viewLogin(mode) {
   mode = mode || 'login';
-  app.innerHTML = head('刷題練習', false) +
+  app.innerHTML = head('刷題練習', false) + banner('英語練習室', '練習、檢討，追蹤每一次進步。') +
     '<div class="card"><h2>' + (mode === 'login' ? '登入' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
@@ -121,6 +121,31 @@ var account = document.getElementById('account').value.trim();
 }
 
 // ---------- 首頁：被指派的考試 ----------
+function banner(title, note) {
+  return '<section class="welcome"><div><small>ENGLISH QUIZ</small><h2>' + V.esc(title) +
+    '</h2>' + note + '</div><svg aria-hidden="true" viewBox="0 0 200 140">' +
+    '<circle cx="130" cy="55" r="46" fill="#ffca7a"/>' +
+    '<g transform="rotate(-8 100 70)"><path fill="#38bea8" d="M10 46h180v78H10z"/>' +
+    '<path fill="#fff7e5" d="M18 33q41-7 82 16v72q-40-21-82-13z"/>' +
+    '<path fill="#cbf4e9" d="M182 33q-41-7-82 16v72q40-21 82-13z"/>' +
+    '<path fill="none" stroke="#78aaa8" stroke-width="3" d="M33 53q26 0 50 9M33 66q26 0 50 9M33 79q18 0 30 5M118 62q24-9 50-9M118 75q24-9 50-9"/>' +
+    '<path fill="#f18265" d="M135 35l14-3v60l-7-6-7 10z"/></g></svg></section>';
+}
+
+function trend(list) {
+  if (!list.length) return '';
+  var exam = list[0].exam;
+  var rows = list.filter(function (s) { return s.exam === exam && s.maxScore > 0; }).slice(0, 6).reverse();
+  if (!rows.length) return '';
+  return '<section class="card"><h2>' + V.esc(exam) + ' · 最近 ' + rows.length +
+    ' 次得分率</h2><small class="muted">由舊到新，點選分數查看作答紀錄</small><div class="trend">' +
+    rows.map(function (s) {
+      var n = V.pct(s.score, s.maxScore);
+      return '<a href="#record/' + encodeURIComponent(s.id) + '" title="' + V.esc(V.fmtDate(s.submittedAt)) +
+        '">' + n + '%<i style="height:' + n * .7 + 'px"></i></a>';
+    }).join('') + '</div></section>';
+}
+
 function viewHome() {
   app.innerHTML = head('首頁', 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
@@ -136,11 +161,18 @@ function viewHome() {
       location.replace('#exam/' + encodeURIComponent(exams[0].exam));
       return;
     }
-    document.getElementById('body').innerHTML = exams.map(function (item) {
-      return '<div class="card row"><div class="grow"><h2>' + V.esc(item.exam) + '</h2>' +
-        '<span class="muted">' + item.papers.length + ' 份成卷</span></div>' +
-        '<a class="btn primary" href="#exam/' + encodeURIComponent(item.exam) + '">開始練習</a></div>';
-    }).join('');
+    document.getElementById('body').innerHTML = banner('你好，' + user().name, '選一場考試，開始今天的練習。') +
+      '<h2>我的考試</h2><div class="subjects">' + exams.map(function (item, i) {
+        return '<a class="card subject" href="#exam/' + encodeURIComponent(item.exam) + '">' +
+          '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(item.exam) +
+          '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
+      }).join('') + '</div><div id="recent"></div>';
+    var recent = document.getElementById('recent');
+    API.call('mySubmissions').then(function (data) {
+      if (recent.isConnected) recent.innerHTML = trend(V.sortSubmissions(data.submissions));
+    }).catch(function () {
+      if (recent.isConnected) recent.innerHTML = '<a href="#records">查看我的紀錄</a>';
+    });
   }).catch(function (e) { showError(document.getElementById('body'), e); });
 }
 
@@ -180,7 +212,7 @@ function viewExam(exam) {
           '<button class="btn primary" data-paper="' + V.esc(paper.id) + '">開始</button></div>';
       }).join('') : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
       '</div>' +
-      '<div class="card"><h2>電腦命題</h2><div id="composeMsg"></div>' +
+      '<div class="card compose"><h2>電腦命題</h2><div id="composeMsg"></div>' +
         '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
           ['single', 'fill', 'match'].map(function (t) {
             var label = { single: '單選', fill: '填空', match: '配對' }[t];
@@ -569,7 +601,7 @@ function viewRecords() {
   bindHead();
   API.call('mySubmissions').then(function (data) {
     var list = V.sortSubmissions(data.submissions);
-    document.getElementById('body').innerHTML = '<div class="card">' +
+    document.getElementById('body').innerHTML = trend(list) + '<div class="card">' +
       (list.length ? list.map(function (s) {
         return '<div class="list-item"><div class="grow"><strong>' + V.esc(s.exam) +
           '</strong> ' + V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + ' 分' +
