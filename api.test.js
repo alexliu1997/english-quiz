@@ -23,7 +23,7 @@ var HEADERS = {
   '文章': ['id', 'title', 'text'],
   '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin'],
   '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds',
-    'answers', 'score', 'maxScore', 'result', 'submittedAt'],
+    'answers', 'score', 'maxScore', 'result', 'submittedAt', 'attemptId'],
   '會考': QUESTION_HEADERS, '學測': QUESTION_HEADERS, 'SAT': QUESTION_HEADERS,
   '多益': QUESTION_HEADERS, '雅思': QUESTION_HEADERS
 };
@@ -182,6 +182,23 @@ assert(db.sheets['作答紀錄'].length === 1 &&
   JSON.parse(db.sheets['作答紀錄'][0].answers).ghost === undefined,
   'submission stored, extra answers dropped');
 var subId = r.submissionId;
+(function testRetries() {
+  var rows = db.sheets['作答紀錄'];
+  var start = rows.length;
+  function send(token, id, answers) {
+    return call({ action: 'submit', mode: 'paper', paperId: 'paper1',
+      token: token, attemptId: id, answers: answers });
+  }
+  var a = send(stu, 'try1', { q2: 'Despite' });
+  var replay = send(stu, 'try1', {});
+  assert(a.ok && replay.ok && a.submissionId === replay.submissionId &&
+    a.score === replay.score && rows.length === start + 1, 'replay returns first grade');
+  var b = send(stu, 'try2', {});
+  assert(b.ok && b.submissionId !== a.submissionId && rows.length === start + 2, 'retake');
+  var c = send(stu2, 'try1', {});
+  assert(c.ok && c.submissionId !== a.submissionId && rows.length === start + 3, 'account scope');
+  rows.splice(start);
+})();
 
 // 11. submit 夾帶無權限題目被拒（auto 模式混入學測 s1）
 r = call({ action: 'submit', token: stu, mode: 'auto', questionIds: ['q1', 's1'], answers: {} });
