@@ -383,6 +383,26 @@ if (opts[key] !== undefined && !Array.isArray(opts[key])) {
 }
 
 function actionSubmit(req, db, deps, user) {
+  // Legacy clients without an ID still create independent submissions.
+  var attempt = req.attemptId;
+  if (attempt !== undefined) {
+    if (typeof attempt !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(attempt)) {
+      fail('作答編號格式不正確');
+    }
+    // doPost holds the script lock through the append and flush.
+    var existing = db.rows(SHEET_SUBMISSION).find(function (row) {
+      return String(row.account) === user.account && row.attemptId === attempt;
+    });
+    if (existing) {
+      var prior = actionGetSubmission({ id: existing.id }, db, deps, user).submission;
+      return Object.assign({}, prior.result, {
+        ok: true, submissionId: prior.id, mode: prior.mode, exam: prior.exam,
+        paperId: prior.paperId, questionIds: prior.questionIds,
+        questions: prior.questions, passages: prior.passages,
+        name: prior.name, submittedAt: prior.submittedAt
+      });
+    }
+  }
   var mode = req.mode;
   if (mode !== 'paper' && mode !== 'auto') fail('mode 需為 paper 或 auto');
   var answers = req.answers === undefined ? {} : req.answers;
@@ -462,6 +482,7 @@ function actionSubmit(req, db, deps, user) {
   var questionIds = questions.map(function (q) { return q.id; });
   db.append(SHEET_SUBMISSION, {
     id: submissionId,
+    attemptId: attempt || "",
     account: user.account,
     mode: mode,
     exam: exam,
@@ -663,6 +684,9 @@ function handle(req, db, deps) {
   } catch (e) {
     var out = { ok: false, error: e && e.message ? String(e.message) : '系統錯誤' };
     if (e && e.code) out.code = e.code; // 前端靠 code:'AUTH' 判斷要清 token 重新登入
+    if (!out.code && req && req.action === 'submit' && e && e.isApiError) {
+      out.code = 'VALIDATION';
+    }
     return out;
   }
 }

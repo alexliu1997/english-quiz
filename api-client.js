@@ -60,7 +60,7 @@ var QuizAPI = (function () {
             if (typeof QuizAPI.onAuthError === 'function') QuizAPI.onAuthError(msg);
           }
           var err = new Error(msg);
-          if (data && data.code) err.code = data.code;
+          err.code = data && data.code || 'SERVER';
           throw err;
         }
         if (action === 'login' && data.token) setToken(data.token);
@@ -69,8 +69,10 @@ var QuizAPI = (function () {
       });
     }, function (e) {
       if (timer) clearTimeout(timer);
-      if (e && e.name === 'AbortError') throw new Error('連線逾時，請檢查網路後再試');
-      throw new Error('連不上後端，請檢查網路或後端網址');
+      var connectionError = new Error(e && e.name === 'AbortError'
+        ? '連線逾時，請檢查網路後再試' : '連不上後端，請檢查網路或後端網址');
+      connectionError.code = 'NETWORK';
+      throw connectionError;
     });
   }
 

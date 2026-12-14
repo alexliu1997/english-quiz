@@ -132,6 +132,7 @@ var QuizMock = (function () {
 
   function fail(message, code) {
     var e = new Error(message);
+    e.isApiError = true;
     if (code) e.code = code;
     throw e;
   }
@@ -303,6 +304,10 @@ var QuizMock = (function () {
       };
     },
     submit: function (p, user) {
+      var old = p.attemptId && load().submissions.find(function (s) {
+        return s.account === user.account && s.attemptId === p.attemptId;
+      });
+      if (old) return clone(old.response);
       var questions, paperId = '', exam = '';
       if (p.mode === 'paper') {
         var paper = null;
@@ -334,15 +339,17 @@ var QuizMock = (function () {
         },
         submittedAt: Date.now()
       };
-      load().submissions.push(submission);
-      save();
-      return {
+      submission.attemptId = p.attemptId;
+      submission.response = {
         submissionId: submission.id, mode: p.mode, exam: exam, paperId: paperId,
         questionIds: submission.questionIds, score: graded.score,
         maxScore: graded.maxScore, bySkill: graded.bySkill, results: graded.results,
         questions: clone(questions), passages: passagesFor(questions),
         name: user.name, submittedAt: submission.submittedAt
       };
+      load().submissions.push(submission);
+      save();
+      return clone(submission.response);
     },
     mySubmissions: function (p, user) {
       return {
@@ -448,6 +455,7 @@ var QuizMock = (function () {
         setToken('');
         if (typeof QuizMock.onAuthError === 'function') QuizMock.onAuthError(e.message);
       }
+      if (action === 'submit' && e.isApiError && !e.code) e.code = 'VALIDATION';
       throw e;
     });
   }

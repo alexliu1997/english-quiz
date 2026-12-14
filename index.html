@@ -43,9 +43,12 @@ function prefs() {
 }
 function setPref(key, value) {
   var p = prefs(); p[key] = value;
-  localStorage.setItem('quizPrefs', JSON.stringify(p));
+  try { localStorage.setItem('quizPrefs', JSON.stringify(p)); } catch (_) { backupWarning(); }
 }
+var expired = false, heldAttempt = null;
 API.onAuthError = function () {
+  expired = true;
+  if (pending) heldAttempt = pending;
   setUser(null);
   if (location.hash !== '#login') location.hash = '#login';
   else render();
@@ -77,6 +80,9 @@ function viewLogin(mode) {
   mode = mode || 'login';
   app.innerHTML = head('刷題練習', false) +
     '<div class="card"><h2>' + (mode === 'login' ? '登入' : '註冊') + '</h2>' +
+    (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
+      (heldAttempt ? '登入後會重新確認交卷。' : '') +
+      (heldAttempt && !heldAttempt.saved ? '請勿關閉或重新整理此頁面。' : '') + '</p>' : '') +
     '<div id="msg"></div>' +
     (mode === 'register'
       ? '<label class="field"><span>姓名</span><input id="name" autocomplete="name"></label>' : '') +
@@ -97,7 +103,7 @@ function viewLogin(mode) {
   document.getElementById('submit').addEventListener('click', function () {
     var msg = document.getElementById('msg');
     var apiField = document.getElementById('apiUrl');
-    if (!MOCK && apiField) API.init(apiField.value.trim());
+    if (!MOCK && apiField) { scope = apiField.value.trim(); API.init(scope); }
 var account = document.getElementById('account').value.trim();
     var password = document.getElementById('password').value;
     var work = mode === 'register'
@@ -107,6 +113,7 @@ var account = document.getElementById('account').value.trim();
         }).then(function () { return API.call('login', { account: account, password: password }); })
       : API.call('login', { account: account, password: password });
     work.then(function (data) {
+      expired = false;
       setUser({ account: data.account, name: data.name, role: data.role });
       location.hash = '#home';
     }).catch(function (e) { showError(msg, e); });
@@ -149,7 +156,7 @@ function viewExam(exam) {
         '<div class="error">你沒有被指派這場考試：' + V.esc(exam) + '</div>';
       return;
     }
-    var autoKey = 'quizAutoSession:' + user().account;
+    var autoKey = (MOCK ? 'quizMockAutoSession:' : 'quizAutoSession:') + user().account;
     var savedAuto = null;
     try { savedAuto = JSON.parse(localStorage.getItem(autoKey) || 'null'); } catch (e) {}
 
@@ -251,8 +258,11 @@ function viewExam(exam) {
           minutes: Number(document.getElementById('minutes').value) || 10
         };
         if (prefs().resume) {
-          localStorage.setItem(autoKey, JSON.stringify(session));
-          localStorage.removeItem(resumeKeyFor('auto', exam)); // 新卷子，舊進度作廢
+          session.attemptId = newAttemptId();
+          try {
+            localStorage.setItem(autoKey, JSON.stringify(session));
+            localStorage.removeItem(resumeKeyFor('auto', exam));
+          } catch (_) { session.backupFailed = true; }
         }
         location.hash = '#take';
       }).catch(function (e) { showError(document.getElementById('composeMsg'), e); });
@@ -261,56 +271,179 @@ function viewExam(exam) {
 }
 
 function resumeKeyFor(mode, key) {
-  return 'quizResume:' + user().account + ':' + mode + ':' + key;
+  return (MOCK ? 'quizMockResume:' : 'quizResume:') + user().account + ':' + mode + ':' + key;
 }
 
 // ---------- 作答 ----------
+var stopExam, pending, sending = false, lastResult, cacheError = false;
+var scope = MOCK ? 'mock' : (params.get('api') || DEFAULT_API);
+function newAttemptId() {
+  var provider = window.crypto;
+  if (provider && typeof provider.randomUUID === 'function') return provider.randomUUID();
+  var bytes = new Uint8Array(16);
+  if (provider && typeof provider.getRandomValues === 'function') {
+    provider.getRandomValues(bytes);
+  } else {
+    // Last-resort deduplication key only. Never used for authentication.
+    for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.prototype.map.call(bytes, function (b, i) {
+    return ([4, 6, 8, 10].indexOf(i) >= 0 ? '-' : '') + ('0' + b.toString(16)).slice(-2);
+  }).join('');
+}
+
+function keyFor(kind, account) {
+  return JSON.stringify(['quiz', scope, account, kind]);
+}
+function readLocal(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
+}
+function backupWarning() {
+  var box = document.getElementById('takeMsg');
+  if (box) box.textContent = '答案無法在本機備份，請勿關閉此頁面。';
+}
 function viewTake() {
   if (!session) { location.replace('#home'); return; }
+  var account = user().account;
+  var paper = session;
   var p = prefs();
-  app.innerHTML = head(session.title, 'home') +
-    '<div id="takeMsg"></div><div id="examMount"></div>';
+  var resumeKey = resumeKeyFor(paper.mode, paper.mode === 'paper' ? paper.paperId : paper.exam);
+  var saved = p.resume && readLocal(resumeKey);
+  var attempt = paper.attemptId || (saved && saved.attemptId) || newAttemptId();
+  paper.attemptId = attempt;
+  app.innerHTML = head(paper.title, 'home') +
+    '<div id="takeMsg" role="status"></div><div id="examMount"></div>';
   bindHead();
-  var resumeKey = p.resume
-? resumeKeyFor(session.mode, session.mode === 'paper' ? session.paperId : session.exam)
-    : null;
-  window.QuizExam.mount(document.getElementById('examMount'), {
-    title: session.title,
-    questions: session.questions,
-    passages: session.passages,
-    timer: { enabled: p.timer, minutes: session.minutes },
-    resumeKey: resumeKey,
-    onSubmit: function (answers) { submitAnswers(answers); }
+  if (paper.backupFailed) backupWarning();
+  if (!p.resume) {
+    try {
+      var probe = keyFor('probe', account);
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+    } catch (_) { backupWarning(); }
+  }
+  stopExam = window.QuizExam.mount(document.getElementById('examMount'), {
+    title: paper.title, questions: paper.questions, passages: paper.passages,
+    timer: { enabled: p.timer, minutes: paper.minutes },
+    resumeKey: p.resume ? resumeKey : null, attemptId: attempt,
+    newAttempt: !!(saved && saved.attemptId && saved.attemptId !== attempt),
+    onBackupError: backupWarning,
+    onSubmit: function (answers) {
+      if (!user() || user().account !== account) { session = null; render(); return; }
+      var payload = paper.mode === 'paper'
+        ? { mode: 'paper', paperId: paper.paperId }
+        : { mode: 'auto', exam: paper.exam, questionIds: paper.questionIds };
+      payload.attemptId = attempt;
+      payload.answers = JSON.parse(JSON.stringify(answers));
+      pending = { account: account, payload: payload };
+      session = null;
+      try {
+        localStorage.setItem(keyFor('pending', account), JSON.stringify(pending));
+        pending.saved = true;
+      } catch (_) { pending.saved = false; }
+      retryPending();
+    }
   });
 }
 
-function submitAnswers(answers) {
-  var msg = document.getElementById('takeMsg');
-  msg.innerHTML = '<div class="notice">交卷中…</div>';
-  var payload = session.mode === 'paper'
-    ? { mode: 'paper', paperId: session.paperId, answers: answers }
-    : { mode: 'auto', exam: session.exam, questionIds: session.questionIds, answers: answers };
-  API.call('submit', payload).then(function (data) {
-    localStorage.removeItem('quizAutoSession:' + user().account);
-    sessionStorage.setItem('quizLastResult', JSON.stringify(data));
-    session = null;
-    location.hash = '#result';
-  }).catch(function (e) {
-    msg.innerHTML = '<div class="error">交卷失敗：' + V.esc(e.message) +
-      ' <button class="btn" id="retrySubmit">重試交卷</button></div>';
-    document.getElementById('retrySubmit').addEventListener('click', function () {
-      submitAnswers(answers);
+function showPending() {
+  var notice = pending.saved
+    ? '網路不穩，交卷結果待確認。你的答案已保留在本機，請不要清除瀏覽器資料。連上網路後，請按下方按鈕重新確認。'
+    : '交卷結果待確認。答案暫時只保留在這個頁面，請勿關閉或重新整理。';
+  if (pending.paused) {
+    notice = (pending.paused === 'VALIDATION'
+      ? '系統無法接受這份作答。請先聯絡老師確認試卷及作答權限，再重新確認交卷。'
+      : '系統暫時無法確認交卷結果。請稍後重新確認，或聯絡老師。') +
+      (pending.saved ? '答案已保留在本機。' : '答案只保留在這個頁面，請勿關閉或重新整理。');
+  }
+  app.innerHTML = head('交卷確認', false) + '<div class="card" role="status">' +
+    (sending ? '交卷中，請勿關閉頁面…' : notice +
+      '<p><button id="retrySubmit" class="btn primary">重新確認交卷</button></p>') + '</div>';
+  bindHead();
+  if (!sending) document.getElementById('retrySubmit').onclick = retryPending;
+}
+
+function retryPending() {
+  var item = pending;
+  if (!item || sending || !user() || user().account !== item.account) return;
+  if (!API.getToken()) { API.onAuthError(); return; }
+  sending = true;
+  showPending();
+  // Restore only submission fields, never authentication or routing overrides.
+  var body = {mode: item.payload.mode, attemptId: item.payload.attemptId,
+    answers: item.payload.answers};
+  if (body.mode === 'paper') body.paperId = item.payload.paperId;
+  else {
+    body.exam = item.payload.exam;
+    body.questionIds = item.payload.questionIds;
+  }
+  API.call('submit', body).then(function (data) {
+    if (item !== pending) return;
+    sending = false;
+    if (!user() || user().account !== item.account) { render(); return; }
+    pending = null;
+    lastResult = { account: item.account, data: data };
+    cacheError = false;
+    var keys = [keyFor('pending', item.account),
+      resumeKeyFor(item.payload.mode, item.payload.paperId || item.payload.exam)];
+    if (item.payload.mode === 'auto') keys.push((MOCK ? 'quizMockAutoSession:' : 'quizAutoSession:') + item.account);
+    keys.forEach(function (key) {
+      var record = readLocal(key);
+      if (!record || (record.payload || record).attemptId !== item.payload.attemptId) return;
+      try { localStorage.removeItem(key); } catch (_) { cacheError = true; }
     });
+    try {
+      var key = keyFor('result', item.account);
+      sessionStorage.removeItem(key);
+      sessionStorage.setItem(key, JSON.stringify(data));
+    } catch (_) { cacheError = true; }
+    if (location.hash === '#result') viewResult();
+    else location.replace('#result');
+  }, function (err) {
+    if (item !== pending) return;
+    sending = false;
+    if (err && err.code === 'AUTH') {
+      if (!expired) API.onAuthError();
+      return;
+    }
+    item.paused = err && err.code === 'NETWORK' ? null :
+      (err && err.code === 'VALIDATION' ? 'VALIDATION' : 'SERVER');
+    try {
+      localStorage.setItem(keyFor('pending', item.account), JSON.stringify(item));
+      item.saved = true;
+    } catch (_) {
+      item.saved = false;
+    }
+    if (user() && user().account === item.account) showPending();
+    else render();
   });
 }
+window.addEventListener('online', function () {
+  if (pending && !pending.paused) retryPending();
+});
+window.addEventListener('storage', function (event) {
+  if (event.key === 'quizUser' || event.key === null) {
+    session = pending = lastResult = null;
+    sending = false;
+    render();
+  }
+});
 
-// ---------- 結果 / 紀錄 ----------
 function viewResult() {
-  var data = null;
-  try { data = JSON.parse(sessionStorage.getItem('quizLastResult') || 'null'); } catch (e) {}
+  var account = user().account;
+  var data = lastResult && lastResult.account === account ? lastResult.data : null;
+  if (!data) {
+    try { data = JSON.parse(sessionStorage.getItem(keyFor('result', account))); } catch (_) {}
+  }
   app.innerHTML = head('作答結果', 'home') + '<div id="body"></div>' +
-    '<p><a class="btn" href="#home">回首頁</a> <a class="btn" href="#records">我的紀錄</a></p>';
+    '<p><a class="btn" href="#home">回首頁</a> <a class="btn" href="#records">查看紀錄</a></p>';
   bindHead();
+  if (cacheError && data) {
+    document.getElementById('body').insertAdjacentHTML('beforebegin',
+      '<p role="status">已交卷成功。成績已記錄，你可以到「我的紀錄」查看。</p>');
+  }
   if (!data) {
     document.getElementById('body').innerHTML =
       '<div class="card">沒有剛交卷的結果，請到「我的紀錄」查看。</div>';
@@ -346,11 +479,33 @@ function viewRecord(id) {
 
 // ---------- 路由 ----------
 function render() {
+  if (stopExam) { stopExam(); stopExam = null; }
   var hash = location.hash || '#home';
   var u = user();
   if (!u || !API.getToken()) {
+    session = pending = lastResult = null;
+    sending = false;
     if (hash === '#register') viewLogin('register');
     else viewLogin('login');
+    return;
+  }
+  if (pending && pending.account !== u.account) {
+    pending = null;
+    sending = false;
+  }
+  if (pending) { showPending(); return; }
+  if (heldAttempt && heldAttempt.account === u.account) {
+    pending = heldAttempt;
+    heldAttempt = null;
+    retryPending();
+    return;
+  }
+  var restored = readLocal(keyFor('pending', u.account));
+  if (restored && restored.account === u.account && restored.payload && restored.payload.attemptId) {
+    pending = restored;
+    pending.saved = true;
+    if (pending.paused) showPending();
+    else retryPending();
     return;
   }
   if (hash === '#login' || hash === '#register' || hash === '#home' || hash === '#') viewHome();

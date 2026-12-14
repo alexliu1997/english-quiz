@@ -31,7 +31,8 @@ var QuizExam = (function () {
     if (opts.resumeKey) {
       try {
         var saved = JSON.parse(localStorage.getItem(opts.resumeKey) || 'null');
-        if (saved) {
+        if (saved && (!opts.newAttempt || saved.attemptId === opts.attemptId)) {
+          if (saved.attemptId) opts.attemptId = saved.attemptId;
           answers = saved.answers || {};
           (saved.marked || []).forEach(function (id) { marked[id] = true; });
           if (Number.isInteger(saved.current) &&
@@ -52,12 +53,12 @@ var QuizExam = (function () {
       if (!opts.resumeKey || submitted) return;
       try {
         localStorage.setItem(opts.resumeKey, JSON.stringify({
-          answers: answers,
+          attemptId: opts.attemptId, answers: answers,
           marked: Object.keys(marked).filter(function (id) { return marked[id]; }),
           current: current,
           remainSec: remainSec
         }));
-      } catch (e) { /* storage unavailable: continue without resume */ }
+      } catch (e) { if (opts.onBackupError) opts.onBackupError(); }
     }
 
     function isAnswered(q) {
@@ -86,11 +87,11 @@ var QuizExam = (function () {
       }
       submitted = true;
       if (timerId) clearInterval(timerId);
-      if (opts.resumeKey) {
+      if (!opts.attemptId && opts.resumeKey) {
         try { localStorage.removeItem(opts.resumeKey); } catch (e) {}
       }
       render();
-      if (typeof opts.onSubmit === 'function') opts.onSubmit(answers);
+      if (typeof opts.onSubmit === 'function') opts.onSubmit(answers, opts.attemptId);
     }
 
     function fmtTime(sec) {
@@ -290,7 +291,12 @@ var next = el.querySelector('[data-next]');
       }, 1000);
     }
 
+    save();
     render();
+    return function () {
+      submitted = true;
+      clearInterval(timerId);
+    };
   }
 
   return { mount: mount };
