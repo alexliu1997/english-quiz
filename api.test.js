@@ -152,6 +152,21 @@ assert(r.ok && r.exams.length === 1 && r.exams[0].exam === '會考', '* assignme
 assert(r.exams[0].papers[0].id === 'paper1' && r.exams[0].papers[0].questionCount === 2 &&
   r.exams[0].papers[0].timeLimitMin === 30, 'paper summary in listExams');
 
+var originalBank = db.sheets['會考'];
+db.sheets['會考'] = [
+  q('a', '會考', { skill: ' 推論, 字彙、主旨， 推論 ' }),
+  q('b', '會考', { skill: '字彙, ,、' }),
+  q('c', '會考', { skill: '' }), q('d', '會考', { skill: null })
+];
+var summary = call({ action: 'listExams', token: stu }).exams[0];
+assert(JSON.stringify(summary.skills) === JSON.stringify(['主旨', '字彙', '推論']),
+  'listExams splits, trims, sorts and deduplicates skill names');
+assert(Object.keys(summary).sort().join() === 'exam,papers,skills', 'summary has no questions');
+db.sheets['會考'] = [q('blank', '會考', { skill: ' 、， ' })];
+assert(call({ action: 'listExams', token: stu }).exams[0].skills.length === 0,
+  'no skills from blanks or other exams');
+db.sheets['會考'] = originalBank;
+
 // 7. getPaper：照卷子順序、題目沒有 answer/explanation、附文章
 r = call({ action: 'getPaper', token: stu, paperId: 'paper1' });
 assert(r.ok && r.questions.map(function (x) { return x.id; }).join() === 'q2,q1', 'paper order preserved');

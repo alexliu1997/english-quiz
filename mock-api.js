@@ -7,6 +7,8 @@
 // 重置假資料：QuizMock.reset()，或開頁面時加 &mockReset=1（頁面有處理）。
 
 var QuizMock = (function () {
+  var splitTags = typeof module !== 'undefined' && module.exports
+    ? require('./view-utils.js').splitTags : QuizView.splitTags;
   var TOKEN_KEY = 'quizToken';
   var DB_KEY = 'quizMockDbV1';
   var EXAMS = ['會考', '學測', 'SAT', '多益', '雅思'];
@@ -242,12 +244,16 @@ var QuizMock = (function () {
       return { token: a.token, account: a.account, name: a.name, role: a.role };
     },
     listExams: function (p, user) {
+      var data = load();
       var exams = user.role === 'teacher' ? EXAMS.slice() : assignedExams(user.account);
       return {
         exams: exams.map(function (exam) {
           return {
             exam: exam,
-            papers: load().papers.filter(function (paper) { return paper.exam === exam; })
+            skills: Array.from(new Set(data.questions.filter(function (qn) {
+              return qn.exam === exam;
+            }).flatMap(function (qn) { return splitTags(qn.skill); }))).sort(),
+            papers: data.papers.filter(function (paper) { return paper.exam === exam; })
               .map(function (paper) {
                 return {
                   id: paper.id, title: paper.title,
@@ -277,7 +283,9 @@ var QuizMock = (function () {
       var pool = load().questions.filter(function (qn) {
         if (qn.exam !== opts.exam) return false;
         if (opts.types && opts.types.length && opts.types.indexOf(qn.type) === -1) return false;
-        if (opts.skills && opts.skills.length && opts.skills.indexOf(qn.skill) === -1) return false;
+        if (opts.skills && opts.skills.length && !splitTags(qn.skill).some(function (skill) {
+          return opts.skills.indexOf(skill) !== -1;
+        })) return false;
         if (opts.difficulties && opts.difficulties.length &&
             opts.difficulties.map(String).indexOf(String(qn.difficulty)) === -1) return false;
         return true;

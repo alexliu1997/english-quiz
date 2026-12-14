@@ -186,8 +186,11 @@ function viewExam(exam) {
             var label = { single: '單選', fill: '填空', match: '配對' }[t];
             return '<label><input type="checkbox" name="ctype" value="' + t + '">' + label + '</label>';
           }).join('') + '</div></div>' +
-        '<label class="field"><span>能力標籤（逗號分隔，不填 = 全部）</span>' +
-'<input id="skills" placeholder="例如：字彙, 推論"></label>' +
+        '<div class="field"><span>能力標籤（不勾 = 全部）</span><div class="checks skills">' +
+          (item.skills && item.skills.length ? item.skills.map(function (skill) {
+            return '<label><input type="checkbox" name="cskill" value="' + V.esc(skill) + '">' +
+              V.esc(skill) + '</label>';
+          }).join('') : '<span>這個考試還沒有能力標籤</span>') + '</div></div>' +
         '<div class="field"><span>難度（不勾 = 全部）</span><div class="checks">' +
           [1, 2, 3, 4, 5].map(function (d) {
             return '<label><input type="checkbox" name="cdiff" value="' + d + '">' + d + '</label>';
@@ -242,7 +245,8 @@ function viewExam(exam) {
       API.call('compose', {
         opts: {
           exam: exam, count: count, types: types,
-          skills: V.splitTags(document.getElementById('skills').value),
+          skills: Array.from(app.querySelectorAll('[name=cskill]:checked'))
+            .map(function (x) { return x.value; }),
           difficulties: difficulties
         }
       }).then(function (data) {

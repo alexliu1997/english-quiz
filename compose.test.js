@@ -53,6 +53,14 @@ r = composeExam([
 assert(r.total === 2 && r.shortBy === 0, 'smaller groups fill after skip');
 assert(r.questionIds.indexOf('g1') === -1, 'big group excluded');
 
+var tagged = [q('multi', { skill: ' 字彙, 主旨、推論，文法 ' }),
+  q('similar', { skill: '推論題' }), q('empty', { skill: '' })];
+['字彙', '主旨', '推論', '文法'].forEach(function (skill) {
+  var result = composeExam(tagged, { skills: ['其他', skill], count: 3 });
+  assert(result.questionIds.join() === 'multi', 'exact match on any tag: ' + skill);
+});
+assert(composeExam(tagged, { skills: [], count: 3 }).total === 3, 'unchecked includes untagged');
+
 // 6. filters: exam + types + skills + difficulties
 r = composeExam([
   q('f1', { exam: '學測', type: 'fill', skill: '字彙', difficulty: 3 }),
