@@ -317,7 +317,7 @@ function viewTake() {
   var saved = p.resume && readLocal(resumeKey);
   var attempt = paper.attemptId || (saved && saved.attemptId) || newAttemptId();
   paper.attemptId = attempt;
-  app.innerHTML = head(paper.title, 'home') +
+  app.innerHTML = head(paper.exam || paper.title, 'home') +
     '<div id="takeMsg" role="status"></div><div id="examMount"></div>';
   bindHead();
   if (paper.backupFailed) backupWarning();
