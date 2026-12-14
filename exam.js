@@ -179,17 +179,18 @@ var options = '<option value="">請選擇</option>' +
           '<div class="qe-nums">' + nums + '</div>' +
           main +
           '<div class="qe-foot">' +
+            '<button type="button" class="qe-btn primary" data-submit' +
+              (submitted ? ' disabled' : '') + '>' +
+              (submitted ? '已交卷' : '交卷') + '</button>' +
+            '<span class="qe-nav">' +
+            '<button type="button" class="qe-btn' +
+              (q && marked[q.id] ? ' mark-on' : '') + '" data-mark>' +
+              (q && marked[q.id] ? '取消待檢查' : '標記待檢查') + '</button>' +
             '<button type="button" class="qe-btn" data-prev' +
               (current === 0 ? ' disabled' : '') + '>上一題</button>' +
             '<button type="button" class="qe-btn" data-next' +
               (current >= questions.length - 1 ? ' disabled' : '') + '>下一題</button>' +
-            '<button type="button" class="qe-btn' +
-              (q && marked[q.id] ? ' mark-on' : '') + '" data-mark>' +
-              (q && marked[q.id] ? '取消待檢查' : '標記待檢查') + '</button>' +
-            '<span class="qe-spacer"></span>' +
-            '<button type="button" class="qe-btn primary" data-submit' +
-              (submitted ? ' disabled' : '') + '>' +
-              (submitted ? '已交卷' : '交卷') + '</button>' +
+            '</span>' +
           '</div>' +
         '</div>';
 

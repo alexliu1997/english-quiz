@@ -50,6 +50,8 @@
   .qe-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
   .qe-btn.mark-on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
   .qe-spacer{flex:1}
+  /* 交卷在左，標記和上下題一組靠右；窄螢幕換行時整組一起移到下一行 */
+  .qe-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 
   /* ---- 學生 / 老師頁（index.html、teacher.html） ---- */
   .app{max-width:880px;margin:0 auto;padding:16px}
