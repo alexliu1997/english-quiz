@@ -95,4 +95,15 @@ assert(r.total === 1 && r.questionIds[0] === 'h2', 'filter before grouping');
 r = composeExam(bank(), { count: 9, seed: 99 });
 assert(new Set(r.questionIds).size === r.questionIds.length, 'no duplicates');
 
+// 11. excludeIds: excluded questions never appear; passage mates that remain stay together
+for (var sd = 0; sd < 10; sd++) {
+  r = composeExam(bank(), { count: 9, seed: sd, excludeIds: ['a2', 'c1', 'zz'] });
+  assert(r.questionIds.indexOf('a2') === -1 && r.questionIds.indexOf('c1') === -1, 'excluded ids removed');
+  assert(r.total === 7 && r.shortBy === 2, 'short pool reports shortBy');
+  var ia = r.questionIds.indexOf('a1');
+  assert(r.questionIds[ia + 1] === 'a3', 'remaining passage mates keep order');
+}
+r = composeExam(bank(), { count: 3, seed: 1, excludeIds: [] });
+assert(r.total === 3, 'empty excludeIds excludes nothing');
+
 console.log('ALL PASS');

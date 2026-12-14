@@ -352,6 +352,27 @@ function resolveGradeExam(deps) {
   fail('系統設定錯誤：找不到 gradeExam');
 }
 
+// 這個學生做過的題目（只看自己的作答紀錄）。
+// keepIds：學生取消勾選的作答紀錄 id，這幾份的題目不排除。
+// retryWrong：只排除答對的題目；沒有逐題結果的舊紀錄就整份排除。
+function doneQuestionIds(db, account, keepIds, retryWrong) {
+  var keep = {};
+  keepIds.forEach(function (id) { keep[String(id)] = true; });
+  var done = {};
+  loadSubmissions(db).forEach(function (s) {
+    if (s.account !== account || keep[s.id]) return;
+    var results = s.result && Array.isArray(s.result.results) ? s.result.results : null;
+    if (retryWrong && results) {
+      results.forEach(function (r) {
+        if (r && r.correct === true && r.id !== undefined && r.id !== null) done[String(r.id)] = true;
+      });
+    } else {
+      s.questionIds.forEach(function (id) { done[id] = true; });
+    }
+  });
+  return Object.keys(done);
+}
+
 function actionCompose(req, db, deps, user) {
   if (!isPlainObject(req.opts)) fail('缺少組卷條件 opts');
   var opts = req.opts;
@@ -363,8 +384,16 @@ if (opts[key] !== undefined && !Array.isArray(opts[key])) {
       fail('opts.' + key + ' 需為陣列');
     }
   });
+  if (opts.keepSubmissionIds !== undefined && !Array.isArray(opts.keepSubmissionIds)) {
+    fail('opts.keepSubmissionIds 需為陣列');
+  }
+  var excludeDone = opts.excludeDone === true;
+  var excludeIds = excludeDone
+    ? doneQuestionIds(db, user.account, opts.keepSubmissionIds || [], opts.retryWrong === true)
+    : [];
   var loaded = loadQuestions(db, exam);
   var composed = resolveComposeExam(deps)(loaded.list, {
+    excludeIds: excludeIds,
     count: opts.count,
     exam: exam,
     types: opts.types,
@@ -380,6 +409,7 @@ if (opts[key] !== undefined && !Array.isArray(opts[key])) {
     questionIds: composed.questionIds,
     total: composed.total,
     shortBy: composed.shortBy,
+    excludeDone: excludeDone,
     questions: questions.map(stripQuestion),
     passages: collectPassages(db, questions)
   };
