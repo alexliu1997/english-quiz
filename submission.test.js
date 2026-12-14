@@ -55,7 +55,10 @@ async function flow(kind) {
     call(action, body) {
       assert.equal(action, 'submit');
       requests.push(body.attemptId);
-      return ok ? Promise.resolve({score: 7}) : Promise.reject(Error('offline'));
+      if (ok) return Promise.resolve({score: 7});
+      const code = {auth:'AUTH', validation:'VALIDATION', server:'SERVER'}[kind] || 'NETWORK';
+      if (code === 'AUTH') API.onAuthError();
+      return Promise.reject(Object.assign(Error('test'), {code}));
     }
   };
   const ctx = vm.createContext({
@@ -72,13 +75,33 @@ async function flow(kind) {
   values.set('quizUser', JSON.stringify({account:'A'}));
   values.set('quizPrefs', JSON.stringify({timer:false, resume:kind !== 'reload'}));
   ctx.session = {mode:'paper', paperId:'one', questions:[{id:'q', type:'single',options:['A']}]};
+  if (kind === 'fallback') ctx.crypto = require('crypto').webcrypto;
+  if (kind === 'fallback') ctx.crypto = {getRandomValues: ctx.crypto.getRandomValues.bind(ctx.crypto)};
+  if (kind === 'legacy') ctx.crypto = undefined;
   ctx.render();
   if (kind === 'storage') assert.match(nodes.takeMsg.textContent, /無法在本機備份/);
   const click = node('[data-submit]').click;
   click(); click();
   await tick();
   assert.equal(requests.length, 1);
-  assert.match(nodes.app.innerHTML, kind === 'storage' ? /只保留在這個頁面/ : /已保留在本機/);
+  assert.match(requests[0], /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.notEqual(ctx.newAttemptId(), requests[0]);
+  if (kind === 'auth') {
+    ctx.render();
+    assert.match(nodes.app.innerHTML, /登入已過期/);
+    assert.doesNotMatch(nodes.app.innerHTML, /網路不穩/);
+    events.online();
+    assert.equal(requests.length, 1);
+    values.set('quizUser', JSON.stringify({account:'A'}));
+    ctx.location.hash = '#home';
+  } else if (kind === 'validation' || kind === 'server') {
+    ctx.pending = null;
+    ctx.render();
+    events.online();
+    assert.equal(requests.length, 1);
+    assert.match(nodes.app.innerHTML, kind === 'validation' ? /作答權限/ : /系統暫時/);
+    assert.doesNotMatch(nodes.app.innerHTML, /網路不穩/);
+  } else assert.match(nodes.app.innerHTML, kind === 'storage' ? /只保留在這個頁面/ : /已保留在本機/);
   if (kind === 'account') {
     values.set('quizUser', JSON.stringify({account:'B'}));
     events.online();
@@ -86,7 +109,7 @@ async function flow(kind) {
     return;
   }
   ok = true;
-  if (kind === 'reload') {
+  if (kind === 'reload' || kind === 'auth') {
     ctx.pending = null;
     ctx.render();
   } else {
@@ -112,8 +135,27 @@ async function flow(kind) {
   assert.equal(requests.length, 2);
 }
 
+async function clientErrors() {
+  const ctx = vm.createContext({setTimeout, clearTimeout});
+  vm.runInContext(read('api-client.js'), ctx);
+  ctx.QuizAPI.init('mock');
+  let authCount = 0;
+  ctx.QuizAPI.onAuthError = () => { authCount++; };
+  for (const code of ['NETWORK', 'AUTH', 'VALIDATION', 'SERVER']) {
+    ctx.fetch = async () => {
+      if (code === 'NETWORK') throw Error('offline');
+      const response = {ok:false, error:'test'};
+      if (code !== 'SERVER') response.code = code;
+      return {text: async () => JSON.stringify(response)};
+    };
+    await assert.rejects(ctx.QuizAPI.call('submit', {}), err => err.code === code);
+  }
+  assert.equal(authCount, 1);
+}
+
 (async () => {
+  await clientErrors();
   sheetTest();
-  for (const scenario of ['double','storage','reload','account']) await flow(scenario);
-  console.log('PASS migration, double clicks, storage errors, restoration, account isolation');
+  for (const scenario of ['double','storage','reload','account','auth','validation','server','fallback','legacy']) await flow(scenario);
+  console.log('PASS migration, double clicks, storage errors, restoration, account isolation, AUTH, validation, server and UUID fallbacks');
 })().catch(e => {console.error(e); process.exitCode=1;});

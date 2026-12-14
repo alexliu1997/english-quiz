@@ -684,6 +684,9 @@ function handle(req, db, deps) {
   } catch (e) {
     var out = { ok: false, error: e && e.message ? String(e.message) : '系統錯誤' };
     if (e && e.code) out.code = e.code; // 前端靠 code:'AUTH' 判斷要清 token 重新登入
+    if (!out.code && req && req.action === 'submit' && e && e.isApiError) {
+      out.code = 'VALIDATION';
+    }
     return out;
   }
 }

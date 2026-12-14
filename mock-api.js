@@ -132,6 +132,7 @@ var QuizMock = (function () {
 
   function fail(message, code) {
     var e = new Error(message);
+    e.isApiError = true;
     if (code) e.code = code;
     throw e;
   }
@@ -454,6 +455,7 @@ var QuizMock = (function () {
         setToken('');
         if (typeof QuizMock.onAuthError === 'function') QuizMock.onAuthError(e.message);
       }
+      if (action === 'submit' && e.isApiError && !e.code) e.code = 'VALIDATION';
       throw e;
     });
   }

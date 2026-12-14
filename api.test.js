@@ -202,7 +202,7 @@ var subId = r.submissionId;
 
 // 11. submit 夾帶無權限題目被拒（auto 模式混入學測 s1）
 r = call({ action: 'submit', token: stu, mode: 'auto', questionIds: ['q1', 's1'], answers: {} });
-assert(!r.ok, 'submit with unassigned question rejected');
+assert(!r.ok && r.code === 'VALIDATION', 'submit with unassigned question rejected');
 assert(db.sheets['作答紀錄'].length === 1, 'rejected submit not stored');
 
 // 12. mySubmissions / getSubmission：自己看得到，別人看不到

@@ -42,7 +42,7 @@ with sync_playwright() as pw:
             if (action !== 'submit') return original(action,p);
             ids.push(p.attemptId);
             if (window.ok) return original(action,p);
-            const fail = () => Promise.reject(Error('offline'));
+            const fail = () => Promise.reject(Object.assign(Error('offline'), {code:'NETWORK'}));
             return caseName === 'timeout' ? original(action,p).then(fail) : fail();
           };
         }""", case)

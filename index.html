@@ -45,7 +45,10 @@ function setPref(key, value) {
   var p = prefs(); p[key] = value;
   try { localStorage.setItem('quizPrefs', JSON.stringify(p)); } catch (_) { backupWarning(); }
 }
+var expired = false, heldAttempt = null;
 API.onAuthError = function () {
+  expired = true;
+  if (pending) heldAttempt = pending;
   setUser(null);
   if (location.hash !== '#login') location.hash = '#login';
   else render();
@@ -77,6 +80,9 @@ function viewLogin(mode) {
   mode = mode || 'login';
   app.innerHTML = head('刷題練習', false) +
     '<div class="card"><h2>' + (mode === 'login' ? '登入' : '註冊') + '</h2>' +
+    (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
+      (heldAttempt ? '登入後會重新確認交卷。' : '') +
+      (heldAttempt && !heldAttempt.saved ? '請勿關閉或重新整理此頁面。' : '') + '</p>' : '') +
     '<div id="msg"></div>' +
     (mode === 'register'
       ? '<label class="field"><span>姓名</span><input id="name" autocomplete="name"></label>' : '') +
@@ -107,6 +113,7 @@ var account = document.getElementById('account').value.trim();
         }).then(function () { return API.call('login', { account: account, password: password }); })
       : API.call('login', { account: account, password: password });
     work.then(function (data) {
+      expired = false;
       setUser({ account: data.account, name: data.name, role: data.role });
       location.hash = '#home';
     }).catch(function (e) { showError(msg, e); });
@@ -251,7 +258,7 @@ function viewExam(exam) {
           minutes: Number(document.getElementById('minutes').value) || 10
         };
         if (prefs().resume) {
-          session.attemptId = crypto.randomUUID();
+          session.attemptId = newAttemptId();
           try {
             localStorage.setItem(autoKey, JSON.stringify(session));
             localStorage.removeItem(resumeKeyFor('auto', exam));
@@ -270,6 +277,23 @@ function resumeKeyFor(mode, key) {
 // ---------- 作答 ----------
 var stopExam, pending, sending = false, lastResult, cacheError = false;
 var scope = MOCK ? 'mock' : (params.get('api') || DEFAULT_API);
+function newAttemptId() {
+  var provider = window.crypto;
+  if (provider && typeof provider.randomUUID === 'function') return provider.randomUUID();
+  var bytes = new Uint8Array(16);
+  if (provider && typeof provider.getRandomValues === 'function') {
+    provider.getRandomValues(bytes);
+  } else {
+    // Last-resort deduplication key only. Never used for authentication.
+    for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.prototype.map.call(bytes, function (b, i) {
+    return ([4, 6, 8, 10].indexOf(i) >= 0 ? '-' : '') + ('0' + b.toString(16)).slice(-2);
+  }).join('');
+}
+
 function keyFor(kind, account) {
   return JSON.stringify(['quiz', scope, account, kind]);
 }
@@ -287,7 +311,7 @@ function viewTake() {
   var p = prefs();
   var resumeKey = resumeKeyFor(paper.mode, paper.mode === 'paper' ? paper.paperId : paper.exam);
   var saved = p.resume && readLocal(resumeKey);
-  var attempt = paper.attemptId || (saved && saved.attemptId) || crypto.randomUUID();
+  var attempt = paper.attemptId || (saved && saved.attemptId) || newAttemptId();
   paper.attemptId = attempt;
   app.innerHTML = head(paper.title, 'home') +
     '<div id="takeMsg" role="status"></div><div id="examMount"></div>';
@@ -328,6 +352,12 @@ function showPending() {
   var notice = pending.saved
     ? '網路不穩，交卷結果待確認。你的答案已保留在本機，請不要清除瀏覽器資料。連上網路後，請按下方按鈕重新確認。'
     : '交卷結果待確認。答案暫時只保留在這個頁面，請勿關閉或重新整理。';
+  if (pending.paused) {
+    notice = (pending.paused === 'VALIDATION'
+      ? '系統無法接受這份作答。請先聯絡老師確認試卷及作答權限，再重新確認交卷。'
+      : '系統暫時無法確認交卷結果。請稍後重新確認，或聯絡老師。') +
+      (pending.saved ? '答案已保留在本機。' : '答案只保留在這個頁面，請勿關閉或重新整理。');
+  }
   app.innerHTML = head('交卷確認', false) + '<div class="card" role="status">' +
     (sending ? '交卷中，請勿關閉頁面…' : notice +
       '<p><button id="retrySubmit" class="btn primary">重新確認交卷</button></p>') + '</div>';
@@ -337,7 +367,8 @@ function showPending() {
 
 function retryPending() {
   var item = pending;
-  if (!item || sending || !user() || user().account !== item.account || !API.getToken()) return;
+  if (!item || sending || !user() || user().account !== item.account) return;
+  if (!API.getToken()) { API.onAuthError(); return; }
   sending = true;
   showPending();
   // Restore only submission fields, never authentication or routing overrides.
@@ -370,14 +401,28 @@ function retryPending() {
     } catch (_) { cacheError = true; }
     if (location.hash === '#result') viewResult();
     else location.replace('#result');
-  }, function () {
+  }, function (err) {
     if (item !== pending) return;
     sending = false;
+    if (err && err.code === 'AUTH') {
+      if (!expired) API.onAuthError();
+      return;
+    }
+    item.paused = err && err.code === 'NETWORK' ? null :
+      (err && err.code === 'VALIDATION' ? 'VALIDATION' : 'SERVER');
+    try {
+      localStorage.setItem(keyFor('pending', item.account), JSON.stringify(item));
+      item.saved = true;
+    } catch (_) {
+      item.saved = false;
+    }
     if (user() && user().account === item.account) showPending();
     else render();
   });
 }
-window.addEventListener('online', retryPending);
+window.addEventListener('online', function () {
+  if (pending && !pending.paused) retryPending();
+});
 window.addEventListener('storage', function (event) {
   if (event.key === 'quizUser' || event.key === null) {
     session = pending = lastResult = null;
@@ -449,11 +494,18 @@ function render() {
     sending = false;
   }
   if (pending) { showPending(); return; }
+  if (heldAttempt && heldAttempt.account === u.account) {
+    pending = heldAttempt;
+    heldAttempt = null;
+    retryPending();
+    return;
+  }
   var restored = readLocal(keyFor('pending', u.account));
   if (restored && restored.account === u.account && restored.payload && restored.payload.attemptId) {
     pending = restored;
     pending.saved = true;
-    retryPending();
+    if (pending.paused) showPending();
+    else retryPending();
     return;
   }
   if (hash === '#login' || hash === '#register' || hash === '#home' || hash === '#') viewHome();
