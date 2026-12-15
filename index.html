@@ -179,6 +179,8 @@ function viewHome() {
 // ---------- 考試頁：成卷 + 電腦命題 ----------
 // 成卷練習上方的說明（依考試）。卷子名稱只寫年度和考試；
 // 某份卷子計分和這裡不同時，才在那份卷子名稱另外註明。
+// 成卷分兩組，依卷子分頁的 category 欄（空白時看名稱有沒有「考古題」）。
+var PAPER_GROUPS = ['考古題', '模擬題'];
 var PAPER_NOTICE = {
   '學測': '學測考古題只收選擇題 1–46 題，滿分 62 分，不含混合題、翻譯與作文。',
   '會考': '會考考古題只收閱讀 1–43 題，每題 1 分，滿分 43 分，不含聽力。'
@@ -215,11 +217,14 @@ function viewExam(exam) {
           '<button class="btn primary" id="continueAuto">繼續作答</button>' +
           '<button class="btn" id="discardAuto">放棄</button></div>' : '') +
       '<div class="card"><h2>成卷練習</h2>' +
-      (item.papers.length && PAPER_NOTICE[exam]
-        ? '<p class="paper-notice">' + V.esc(PAPER_NOTICE[exam]) + '</p>' : '') +
-      (item.papers.length
-        ? '<div class="paper-list" id="paperList"><p class="muted">載入中…</p></div>'
-        : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
+      (item.papers.length ? PAPER_GROUPS.map(function (cat) {
+        var n = item.papers.filter(function (p) { return V.paperCategory(p) === cat; }).length;
+        if (!n) return '';
+        return '<h3 class="paper-group">' + cat + '</h3>' +
+          (cat === '考古題' && PAPER_NOTICE[exam]
+            ? '<p class="paper-notice">' + V.esc(PAPER_NOTICE[exam]) + '</p>' : '') +
+          '<div class="paper-list" data-cat="' + cat + '"><p class="muted">載入中…</p></div>';
+      }).join('') : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
       '</div>' +
       '<div class="card compose"><h2>電腦命題</h2><div id="composeMsg"></div>' +
         '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
@@ -266,9 +271,15 @@ function viewExam(exam) {
       render();
     });
     function renderPapers(subs) {
-      var box = document.getElementById('paperList');
-      if (!box) return;
-      box.innerHTML = V.orderPapers(item.papers, subs).map(function (r) {
+      app.querySelectorAll('.paper-list[data-cat]').forEach(function (box) {
+        var cat = box.getAttribute('data-cat');
+        renderPaperBox(box, item.papers.filter(function (p) {
+          return V.paperCategory(p) === cat;
+        }), subs);
+      });
+    }
+    function renderPaperBox(box, papers, subs) {
+      box.innerHTML = V.orderPapers(papers, subs).map(function (r) {
         var paper = r.paper;
         return '<div class="paper-row">' +
           '<span class="paper-name">' + V.esc(paper.title) +

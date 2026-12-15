@@ -150,7 +150,9 @@ function normalizePaper(row) {
     exam: row.exam ? String(row.exam) : '',
     title: row.title === undefined || row.title === null ? '' : String(row.title),
     questionIds: (Array.isArray(ids) ? ids : []).map(String),
-    timeLimitMin: toNumber(row.timeLimitMin, 0)
+    timeLimitMin: toNumber(row.timeLimitMin, 0),
+    // 類別欄（考古題 / 模擬題）。舊試算表沒有這欄就是空字串，前端再依名稱判斷。
+    category: row.category === undefined || row.category === null ? '' : String(row.category).trim()
   };
 }
 
@@ -309,7 +311,8 @@ function actionListExams(req, db, deps, user) {
             return {
               id: p.id, title: p.title,
               questionCount: p.questionIds.length,
-              timeLimitMin: p.timeLimitMin
+              timeLimitMin: p.timeLimitMin,
+              category: p.category
             };
           })
       };

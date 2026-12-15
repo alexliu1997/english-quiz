@@ -21,7 +21,7 @@ var HEADERS = {
   '帳號': ['account', 'name', 'salt', 'hash', 'role', 'token', 'tokenExp', 'createdAt'],
   '指派': ['account', 'exam'],
   '文章': ['id', 'title', 'text'],
-  '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin'],
+  '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin', 'category'],
   '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds',
     'answers', 'score', 'maxScore', 'result', 'submittedAt', 'attemptId'],
   '會考': QUESTION_HEADERS, '學測': QUESTION_HEADERS, 'SAT': QUESTION_HEADERS,
@@ -110,7 +110,7 @@ db.append('會考', q('q3', '會考', {
 db.append('學測', q('s1', '學測'));
 db.append('卷子', {
   id: 'paper1', exam: '會考', title: '會考卷一',
-  questionIds: JSON.stringify(['q2', 'q1']), timeLimitMin: 30
+  questionIds: JSON.stringify(['q2', 'q1']), timeLimitMin: 30, category: ' 考古題 '
 });
 db.append('卷子', {
   id: 'paper2', exam: '學測', title: '學測卷一',
@@ -151,6 +151,7 @@ r = call({ action: 'listExams', token: stu });
 assert(r.ok && r.exams.length === 1 && r.exams[0].exam === '會考', '* assignment visible');
 assert(r.exams[0].papers[0].id === 'paper1' && r.exams[0].papers[0].questionCount === 2 &&
   r.exams[0].papers[0].timeLimitMin === 30, 'paper summary in listExams');
+assert(r.exams[0].papers[0].category === '考古題', 'paper category passed through, trimmed');
 
 var originalBank = db.sheets['會考'];
 db.sheets['會考'] = [

@@ -76,4 +76,12 @@ eq(V.orderPapers(papers, null).map(r => r.done), [false, false, false, false]);
 eq(V.orderPapers([], subs), []);
 eq(papers.map(p => p.id), ['g115', 'g114', 'c115', 'g113']);
 
+// 10. paperCategory：category 欄優先，空白時看名稱
+eq(V.paperCategory({ title: 'x', category: '考古題' }), '考古題');
+eq(V.paperCategory({ title: '115 學年度學測英文考古題', category: '模擬題' }), '模擬題');
+eq(V.paperCategory({ title: '115 學年度學測英文考古題', category: '' }), '考古題');
+eq(V.paperCategory({ title: '115 學年度學測英文考古題' }), '考古題');
+eq(V.paperCategory({ title: '學測模擬卷一', category: ' ' }), '模擬題');
+eq(V.paperCategory({ title: '仿真卷', category: '模擬考' }), '模擬題');
+
 console.log('ALL PASS (' + n + ' assertions)');
