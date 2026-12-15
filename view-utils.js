@@ -121,7 +121,22 @@ var QuizView = (function () {
       .filter(function (s) { return s !== ''; });
   }
 
+  // 成卷清單：沒做過的排前面，做過的排後面；各自維持原本順序。
+  // done 依這位學生自己的作答紀錄（mode=paper 且 paperId 相同）。
+  function orderPapers(papers, submissions) {
+    var done = {};
+    (submissions || []).forEach(function (s) {
+      if (s && s.mode === 'paper' && s.paperId) done[s.paperId] = true;
+    });
+    var rows = (papers || []).map(function (paper) {
+      return { paper: paper, done: !!done[paper.id] };
+    });
+    return rows.filter(function (r) { return !r.done; })
+      .concat(rows.filter(function (r) { return r.done; }));
+  }
+
   return {
+    orderPapers: orderPapers,
     esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
 bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,
     sortSubmissions: sortSubmissions, fmtScore: fmtScore, splitTags: splitTags

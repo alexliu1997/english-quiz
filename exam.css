@@ -105,6 +105,14 @@
   .pick-table input{width:18px;height:18px;accent-color:var(--accent)}
   .paper-notice{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.6;
     color:var(--muted);background:var(--bg);border:1px solid var(--line)}
+  /* 成卷清單：一份一行；份數多時框內捲動，高度約半個畫面，上下還看得到頁面 */
+  .paper-list{max-height:50dvh;overflow-y:auto;border-top:1px solid var(--line)}
+  .paper-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .paper-row:last-child{border-bottom:none}
+  .paper-name{flex:1;min-width:0;font-weight:600;line-height:1.4}
+  .paper-done{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;
+    color:var(--muted);background:var(--bg);border:1px solid var(--line)}
+  .btn.btn-sm{flex:none;padding:6px 14px;font-size:14px;min-height:36px}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);
     border-radius:var(--radius);padding:12px 14px;margin:12px 0}
   .list-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
