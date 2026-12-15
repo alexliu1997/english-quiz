@@ -221,8 +221,11 @@ function viewHome() {
     }
     document.getElementById('body').innerHTML = banner('你好，' + user().name, '選一份考卷，開始今天的練習') +
       '<h2>我的考試</h2><div class="subjects">' + exams.map(function (item, i) {
-        var stamp = ['會考','GEPT','TOEIC','IELTS','TOEFL','SAT'].findIndex(function (key) { return item.exam.toUpperCase().includes(key); });
-        var decoration = stamp < 0 ? '' : ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
+        var examName = String(item.exam || '').toUpperCase();
+        var stamp = [/會考/, /學測|學力測驗|全民英檢|GEPT|GSAT/, /多益|TOEIC/, /雅思|IELTS/, /托福|TOEFL/, /SAT/]
+          .findIndex(function (pattern) { return pattern.test(examName); });
+        if (stamp < 0) stamp = 0;
+        var decoration = ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
         return '<a class="card subject' + decoration + '" href="#exam/' + encodeURIComponent(item.exam) + '">' +
           '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(item.exam) +
           '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
