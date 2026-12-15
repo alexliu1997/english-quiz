@@ -106,6 +106,8 @@
   .paper-notice{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.6;
     color:var(--muted);background:var(--bg);border:1px solid var(--line)}
   /* 成卷清單：一份一行；份數多時框內捲動，高度約半個畫面，上下還看得到頁面 */
+  .paper-group{margin:14px 0 8px;font-size:16px}
+  .paper-group:first-of-type{margin-top:4px}
   .paper-list{max-height:50dvh;overflow-y:auto;border-top:1px solid var(--line)}
   .paper-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
   .paper-row:last-child{border-bottom:none}

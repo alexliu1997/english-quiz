@@ -87,7 +87,7 @@ var QuizMock = (function () {
         })
       ],
       papers: [
-        { id: 'paper-hk1', exam: '會考', title: '會考練習卷一', questionIds: ['m1', 'm2', 'm3', 'm4', 'm5'], timeLimitMin: 10 },
+        { id: 'paper-hk1', exam: '會考', title: '會考練習卷一', questionIds: ['m1', 'm2', 'm3', 'm4', 'm5'], timeLimitMin: 10, category: '模擬題' },
         { id: 'paper-sat1', exam: 'SAT', title: 'SAT Practice 1', questionIds: ['s1', 's2', 's3', 's4'], timeLimitMin: 8 }
       ],
       submissions: []
@@ -261,7 +261,8 @@ var QuizMock = (function () {
                 return {
                   id: paper.id, title: paper.title,
                   questionCount: paper.questionIds.length,
-                  timeLimitMin: paper.timeLimitMin
+                  timeLimitMin: paper.timeLimitMin,
+                  category: paper.category || ''
                 };
               })
           };

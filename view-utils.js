@@ -135,8 +135,16 @@ var QuizView = (function () {
       .concat(rows.filter(function (r) { return r.done; }));
   }
 
+  // 卷子類別：卷子分頁 category 欄寫「考古題」就是考古題，寫其他字就是模擬題。
+  // 欄位空白（或還沒加這欄）時看名稱，有「考古題」三個字就算考古題。
+  function paperCategory(paper) {
+    var c = paper && paper.category ? String(paper.category).trim() : '';
+    if (c) return c === '考古題' ? '考古題' : '模擬題';
+    return paper && /考古題/.test(String(paper.title || '')) ? '考古題' : '模擬題';
+  }
+
   return {
-    orderPapers: orderPapers,
+    orderPapers: orderPapers, paperCategory: paperCategory,
     esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
 bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,
     sortSubmissions: sortSubmissions, fmtScore: fmtScore, splitTags: splitTags
