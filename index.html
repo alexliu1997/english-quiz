@@ -5,6 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
 <link rel="stylesheet" href="exam.css">
+<style>
+body:has(.folio,.daily){--bg:#f6f2ea;--surface:#fffefa;--fg:#203451;--accent:#993832;--accent-soft:#fae3da;--line:#ddd4c5;background:var(--bg);color:var(--fg)}
+.app:has(.folio,.daily){max-width:1132px;padding-top:0}
+.app:has(.daily){padding-top:20px}
+.folio img{max-width:100%}.folio article input{box-sizing:border-box}.folio header{display:flex;justify-content:space-between;align-items:center}
+@scope (.folio) {
+
+*{box-sizing:border-box}body{margin:0;background:#f6f2ea;color:#203451;font:16px/1.55 Arial,sans-serif}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header,footer,main{width:min(1100px,92%);margin:auto}header{height:82px;border-bottom:1px solid #20345150}b,h1,h2,strong{font-family:Georgia,'Songti TC',serif}b{font-size:26px;letter-spacing:-1px}b i,em{color:#a13f37}small{font:bold 12px Arial;letter-spacing:2px}button,input{font:inherit;color:inherit;border:1px solid #938879;background:#fffefa;padding:10px 16px;border-radius:9px;min-height:44px}button{cursor:pointer}button:hover{border-color:#a13f37}button:disabled{opacity:.5;cursor:default}.cta{background:#993832;color:white;border:0;font-weight:bold}.link{border:none;background:none;text-decoration:underline}.hero{display:grid;grid-template-columns:57% 43%;background:#203451;color:#fff9ec;border-radius:20px;overflow:hidden;margin:5vh 0 3vh;position:relative}.hero:after{content:'';pointer-events:none;position:absolute;inset:0;opacity:.13;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.72' numOctaves='3'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.9' d='M0 0h150v150H0z'/%3E%3C/svg%3E")}.cover{padding:9% 8% 0;background:linear-gradient(172deg,transparent 76%,#172941 76%)}h1{font-size:clamp(40px,5.6vw,78px);line-height:1.02;margin:22px 0 12px;font-weight:normal;letter-spacing:-2px}em{color:#f7c86e}svg{display:block;width:100%}article{background:#fffefa;color:#203451;padding:12% 10%;align-content:center}article h2{font-size:32px;margin:10px 0 20px}label,input,article button{display:block;width:100%}label{font-size:14px;margin:14px 0}input{margin-top:6px;background:#f6f2ea;font-size:16px}article button{margin-top:24px}p,footer{font-size:14px}footer{padding:18px 0;border-top:1px solid #20345140;margin-top:28px}.dash{background:#203451;color:#fff9ec;display:flex;align-items:center;padding:0 5%;margin:26px 0;border-radius:16px}.dash svg{width:38%}.dash h2{font-size:32px;margin:6px 0}.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cards button{text-align:left;padding:24px;border-top:6px solid #a13f37}.cards button+button{border-color:#e3a641}strong{display:block;font-size:28px;margin:14px 0}.paper{max-width:760px;margin:24px auto}.paper section{background:#fffefa;border:1px solid #d5cfc4;padding:5%;border-radius:16px;margin:14px 0}.paper h2{font:22px/1.5 Georgia;margin:0 0 20px}.opt{display:block;width:100%;margin:8px 0;text-align:left;font-size:18px}.on{background:#203451;color:white}.flag{background:#ffe1a1;color:#493212}.bar{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;gap:6px}.bar button{padding:6px 0;white-space:nowrap}progress{width:100%;accent-color:#a13f37;height:8px}dialog{border:0;border-radius:14px;background:#fffefa;color:#203451}dialog::backdrop{background:#1239}
+@media(max-width:680px){header{height:56px}b{font-size:21px}small{letter-spacing:1px;font-size:11px}.hero,.cards{grid-template-columns:1fr}.hero{margin:16px 0}.cover{padding:20px;position:relative}.cover svg{position:absolute;right:0;bottom:4px;width:41%}h1{font-size:clamp(28px,7.7vw,42px);letter-spacing:-1px;margin:10px 0}.cover p{font-size:12px;margin:0}article{padding:20px}article h2{font-size:24px;margin:4px 0}article button{margin-top:16px}.dash{padding:20px 12px;margin:15px 0}.dash h2{font-size:22px}.dash p{margin:0}.dash svg{width:32%}.cards button{padding:14px}.paper{margin:12px auto}.paper h2{font-size:19px;margin-bottom:12px}.paper section{padding:14px}.bar button,.row button{font-size:14px}.row button{padding:6px}.opt{font-size:16px}.bar{gap:4px}footer{font-size:12px}}
+ 
+.hero{background:#203451}.cover{background:#203451;padding:7% 0 0;position:relative}.cover>*:not(img){margin-left:9%}.cover h1{font-size:clamp(38px,4.9vw,66px);margin-top:16px}.portrait{display:block;width:100%;margin-top:-3%}
+.cover:after,.dash:after{content:'';position:absolute;left:0;bottom:-1px;width:100%;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 25' preserveAspectRatio='none'%3E%3Cpath fill='%23e3a641' d='M0 3 Q110 29 295 9T600 9V25H0Z'/%3E%3C/svg%3E") center/100% 100%}
+.dash{background:#203451;position:relative;overflow:hidden;padding:0 6%}.dash .portrait{width:34%;margin:0;}.dash h2{margin:0}.dash p{margin:4px 0 16px}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.cards button,.cards button+button{border:1px solid #d5cfc4;background:#fffefa;padding:20px;display:grid;grid-template-columns:55% 45%;align-items:center;transition:transform .2s}.cards button:hover{transform:translateY(-3px);border-color:#a13f37}.cards strong{margin:6px 0;font-size:28px}.cards small{color:#923730;letter-spacing:1px}.cards .row{grid-column:1/-1;border-top:1px solid #d5cfc4;margin-top:12px;padding-top:12px;font-size:14px}.cards .row span{color:#203451;font-weight:bold}.stamp{background:url(stamps.webp) var(--pos)/300% 200% no-repeat;aspect-ratio:1;mix-blend-mode:multiply}
+@media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.hero{margin:12px 0}.cover{padding:20px 0 30px}.cover>*:not(img){margin-left:5%;position:relative;z-index:1}.cover h1{font-size:7.4vw;letter-spacing:-.04em;margin-top:9px}.cover p{font-size:clamp(10px,2.9vw,13px)}.cover .portrait{position:absolute;right:-8%;bottom:10px;width:59%;}.cover:after,.dash:after{height:14px}.dash{padding:16px 4% 22px}.dash .portrait{width:43%;margin-right:-5%}.dash p{font-size:12px;margin:2px 0}.cards{grid-template-columns:1fr;gap:12px}.cards button,.cards button+button{padding:14px 18px;grid-template-columns:1fr 105px}.stamp{grid-column:2;grid-row:1/3}.cards .row{grid-column:1;flex-direction:column;align-items:start;border:0;padding:0;margin:0;gap:4px}.cards strong{margin:0;font-size:24px}.paper .bar{grid-template-columns:.78fr 1.1fr 1fr 1fr}.bar button{font-size:13px}}
+
+.portrait,.dash .portrait,.cover .portrait{
+
+ clip-path:ellipse(49% 50% at 50% 50%);
+}
+@media(max-width:680px){
+ .cover{min-height:38vw}
+ .cover .portrait{bottom:50%;transform:translateY(50%);margin:0;right:-7%}
+ .cover small{font-size:clamp(9px,2.6vw,11px);letter-spacing:.05em}
+ .cover p{max-width:50%}
+}
+.cards .row span{color:#993832}
+.on{box-shadow:inset 5px 0 #e3a641}
+.cta:hover{background:#812e29}
+button:focus-visible{outline:3px solid #993832;outline-offset:3px}
+
+article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction:column;align-items:stretch}article .row a{color:#923730;text-align:center}article button{margin-top:8px}article h2{color:#203451}header,main{width:100%}
+}
+.daily{background:#203451;color:#fff9ec;display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:relative;overflow:hidden;border-radius:16px;margin:22px 0}
+.daily img{width:34%;clip-path:ellipse(49% 50%)}.daily h2{font-size:clamp(21px,3vw,32px);margin:4px 0;color:inherit;overflow-wrap:anywhere}.daily small{letter-spacing:2px}.daily p{margin:4px 0 16px}
+.daily:after{content:'';position:absolute;left:0;bottom:-1px;width:100%;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 25' preserveAspectRatio='none'%3E%3Cpath fill='%23e3a641' d='M0 3 Q110 29 295 9T600 9V25H0Z'/%3E%3C/svg%3E") center/100% 100%}
+.daily~.subjects{grid-template-columns:repeat(2,minmax(0,1fr))}
+.subject.illustrated{grid-template-columns:1fr 36%;align-items:center}
+.illustrated:after{content:"";grid-column:2;grid-row:1/5;background:url(stamps.webp) var(--pos)/300% 200% no-repeat;aspect-ratio:1;mix-blend-mode:multiply}
+@media(max-width:680px){.daily{padding:16px 4% 22px}.daily img{width:43%;margin-right:-5%}.daily p{font-size:12px}.daily~.subjects{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -78,8 +120,9 @@ function showError(el, e) {
 // ---------- 登入 / 註冊 ----------
 function viewLogin(mode) {
   mode = mode || 'login';
-  app.innerHTML = head('刷題練習', false) + banner('英語練習室', '練習、檢討，追蹤每一次進步。') +
-    '<div class="card"><h2>' + (mode === 'login' ? '登入' : '註冊') + '</h2>' +
+  app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small></header>' +
+    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><img class="portrait" src="folio.webp" alt=""></div>' +
+    '<article><small>' + (mode === 'login' ? '01　/　SIGN IN' : '02　/　REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
       (heldAttempt && !heldAttempt.saved ? '請勿關閉或重新整理此頁面。' : '') + '</p>' : '') +
@@ -99,7 +142,7 @@ function viewLogin(mode) {
     (MOCK ? '<p class="muted">假後端模式（?mock=1）：學生 student01 / 123456、' +
       '老師請開 teacher.html 用 teacher01 / 123456。新註冊的學生還沒被指派考試，' +
       '登入後會看到「請等老師開通」。</p>' : '') +
-    '</div>';
+    '</article></main></div>';
   document.getElementById('submit').addEventListener('click', function () {
     var msg = document.getElementById('msg');
     var apiField = document.getElementById('apiUrl');
@@ -122,14 +165,8 @@ var account = document.getElementById('account').value.trim();
 
 // ---------- 首頁：被指派的考試 ----------
 function banner(title, note) {
-  return '<section class="welcome"><div><small>ENGLISH QUIZ</small><h2>' + V.esc(title) +
-    '</h2>' + note + '</div><svg aria-hidden="true" viewBox="0 0 200 140">' +
-    '<circle cx="130" cy="55" r="46" fill="#ffca7a"/>' +
-    '<g transform="rotate(-8 100 70)"><path fill="#38bea8" d="M10 46h180v78H10z"/>' +
-    '<path fill="#fff7e5" d="M18 33q41-7 82 16v72q-40-21-82-13z"/>' +
-    '<path fill="#cbf4e9" d="M182 33q-41-7-82 16v72q40-21 82-13z"/>' +
-    '<path fill="none" stroke="#78aaa8" stroke-width="3" d="M33 53q26 0 50 9M33 66q26 0 50 9M33 79q18 0 30 5M118 62q24-9 50-9M118 75q24-9 50-9"/>' +
-    '<path fill="#f18265" d="M135 35l14-3v60l-7-6-7 10z"/></g></svg></section>';
+  return '<section class="daily"><div><small>DAILY PRACTICE</small><h2>' + V.esc(title) +
+    '</h2><p>' + V.esc(note) + '</p></div><img src="folio.webp" alt=""></section>';
 }
 
 function trend(list) {
@@ -163,7 +200,9 @@ function viewHome() {
     }
     document.getElementById('body').innerHTML = banner('你好，' + user().name, '選一場考試，開始今天的練習。') +
       '<h2>我的考試</h2><div class="subjects">' + exams.map(function (item, i) {
-        return '<a class="card subject" href="#exam/' + encodeURIComponent(item.exam) + '">' +
+        var stamp = ['會考','GEPT','TOEIC','IELTS','TOEFL','SAT'].findIndex(function (key) { return item.exam.toUpperCase().includes(key); });
+        var decoration = stamp < 0 ? '' : ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
+        return '<a class="card subject' + decoration + '" href="#exam/' + encodeURIComponent(item.exam) + '">' +
           '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(item.exam) +
           '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
       }).join('') + '</div><div id="recent"></div>';
@@ -707,3 +746,4 @@ render();
 </script>
 </body>
 </html>
+
