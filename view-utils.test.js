@@ -84,4 +84,12 @@ eq(V.paperCategory({ title: '115 學年度學測英文考古題' }), '考古題'
 eq(V.paperCategory({ title: '學測模擬卷一', category: ' ' }), '模擬題');
 eq(V.paperCategory({ title: '仿真卷', category: '模擬考' }), '模擬題');
 
+// examLabel：只改顯示名稱
+eq(V.examLabel('SAT'), 'SAT（R&W）');
+eq(V.examLabel('學測'), '學測');
+eq(V.examLabel(''), '');
+eq(V.examLabel(undefined), '');
+eq(V.examLabel(null), '');
+eq(V.examLabel('constructor'), 'constructor');
+
 console.log('ALL PASS (' + n + ' assertions)');
