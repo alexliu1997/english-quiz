@@ -64,4 +64,16 @@ eq(V.splitGlossary('No notes here.'), { body: 'No notes here.', notes: [] });
 eq(V.splitGlossary(''), { body: '', notes: [] });
 eq(V.splitGlossary('A 【註】 inline\n\nB'), { body: 'A 【註】 inline\n\nB', notes: [] });
 
+// 9. orderPapers：沒做過的在前，做過的在後，各自保持原順序
+const papers = [{ id: 'g115' }, { id: 'g114' }, { id: 'c115' }, { id: 'g113' }];
+const subs = [
+  { mode: 'paper', paperId: 'g115' }, { mode: 'paper', paperId: 'g115' },
+  { mode: 'auto', paperId: '' }, { mode: 'paper', paperId: 'c115' }
+];
+eq(V.orderPapers(papers, subs).map(r => r.paper.id + (r.done ? '*' : '')),
+  ['g114', 'g113', 'g115*', 'c115*']);
+eq(V.orderPapers(papers, null).map(r => r.done), [false, false, false, false]);
+eq(V.orderPapers([], subs), []);
+eq(papers.map(p => p.id), ['g115', 'g114', 'c115', 'g113']);
+
 console.log('ALL PASS (' + n + ' assertions)');

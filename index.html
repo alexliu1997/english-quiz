@@ -188,6 +188,9 @@ function viewExam(exam) {
   var p = prefs();
   app.innerHTML = head(exam, 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
+  // 作答紀錄和考試清單同時抓：成卷清單要用它排「沒做過的在前」，
+  // 「選擇要過濾的試卷」也共用。抓失敗就照原順序、不標做過。
+  var subsP = API.call('mySubmissions').catch(function () { return null; });
   API.call('listExams').then(function (data) {
     var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
     if (!item) {
@@ -214,12 +217,9 @@ function viewExam(exam) {
       '<div class="card"><h2>成卷練習</h2>' +
       (item.papers.length && PAPER_NOTICE[exam]
         ? '<p class="paper-notice">' + V.esc(PAPER_NOTICE[exam]) + '</p>' : '') +
-      (item.papers.length ? item.papers.map(function (paper) {
-        return '<div class="list-item"><div class="grow"><strong>' + V.esc(paper.title) +
-          '</strong><div class="muted">' + paper.questionCount + ' 題・' +
-          paper.timeLimitMin + ' 分鐘</div></div>' +
-          '<button class="btn primary" data-paper="' + V.esc(paper.id) + '">開始</button></div>';
-      }).join('') : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
+      (item.papers.length
+        ? '<div class="paper-list" id="paperList"><p class="muted">載入中…</p></div>'
+        : '<p class="muted">目前沒有成卷，可以用下面的電腦命題。</p>') +
       '</div>' +
       '<div class="card compose"><h2>電腦命題</h2><div id="composeMsg"></div>' +
         '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
@@ -265,24 +265,44 @@ function viewExam(exam) {
       localStorage.removeItem(resumeKeyFor('auto', exam));
       render();
     });
-    app.querySelectorAll('[data-paper]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        btn.disabled = true;
-        API.call('getPaper', { paperId: btn.getAttribute('data-paper') })
-          .then(function (data) {
-            session = {
-              title: data.paper.title, exam: data.paper.exam, mode: 'paper',
-              paperId: data.paper.id, questions: data.questions,
-              passages: data.passages, minutes: data.paper.timeLimitMin
-            };
-            location.hash = '#take';
-          })
-          .catch(function (e) {
-            btn.disabled = false;
-            showError(document.getElementById('composeMsg'), e);
-          });
-      });
+    function renderPapers(subs) {
+      var box = document.getElementById('paperList');
+      if (!box) return;
+      box.innerHTML = V.orderPapers(item.papers, subs).map(function (r) {
+        var paper = r.paper;
+        return '<div class="paper-row">' +
+          '<span class="paper-name">' + V.esc(paper.title) +
+            ' <small class="paper-meta">' + V.esc(paper.questionCount + ' 題・' +
+            paper.timeLimitMin + ' 分鐘') + '</small></span>' +
+          (r.done ? '<span class="paper-done">做過</span>' : '') +
+          '<button class="btn primary btn-sm" data-paper="' + V.esc(paper.id) +
+            '" aria-label="開始 ' + V.esc(paper.title) + '">開始</button></div>';
+      }).join('');
+      bindPaperButtons(box);
+    }
+    if (item.papers.length) subsP.then(function (data) {
+      renderPapers(data ? (data.submissions || []) : null);
     });
+    function bindPaperButtons(root) {
+      root.querySelectorAll('[data-paper]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          API.call('getPaper', { paperId: btn.getAttribute('data-paper') })
+            .then(function (data) {
+              session = {
+                title: data.paper.title, exam: data.paper.exam, mode: 'paper',
+                paperId: data.paper.id, questions: data.questions,
+                passages: data.passages, minutes: data.paper.timeLimitMin
+              };
+              location.hash = '#take';
+            })
+            .catch(function (e) {
+              btn.disabled = false;
+              showError(document.getElementById('composeMsg'), e);
+            });
+        });
+      });
+    }
     // ---- 過濾做過的題目 ----
     // keepIds：學生取消勾選的作答紀錄，這幾份的題目可以再出；預設全部過濾。
     var keepIds = [];
@@ -360,7 +380,9 @@ function viewExam(exam) {
       pickPanel.hidden = false;
       if (doneList) { renderPicker(); return; }
       pickPanel.innerHTML = '<p class="muted">載入中…</p>';
-      API.call('mySubmissions').then(function (data) {
+      subsP.then(function (data) {
+        return data || API.call('mySubmissions');
+      }).then(function (data) {
         doneList = V.sortSubmissions(data.submissions || [])
           .filter(function (s) { return s.exam === exam; });
         updatePickInfo();
