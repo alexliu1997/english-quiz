@@ -46,6 +46,27 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 .subject.illustrated{grid-template-columns:1fr 36%;align-items:center}
 .illustrated:after{content:"";grid-column:2;grid-row:1/5;background:url(stamps.webp) var(--pos)/300% 200% no-repeat;aspect-ratio:1;mix-blend-mode:multiply}
 @media(max-width:680px){.daily{padding:16px 4% 22px}.daily img{width:43%;margin-right:-5%}.daily p{font-size:12px}.daily~.subjects{grid-template-columns:1fr}}
+.folio .cover>.cover-art{display:contents;margin:0;position:static}
+/* Fit the sign-in spread to the visible window, allowing longer forms to grow. */
+.app:has(.folio){padding-bottom:0}
+@media screen and (min-width:681px){
+  .app:has(.folio){max-width:clamp(850px,150vh,1132px)}
+  .folio header{height:clamp(48px,8vh,76px)}
+  .folio .hero{margin:2.5vh 0 0;min-height:min(86vh,720px)}
+  .folio .cover{padding-top:clamp(16px,4vh,44px);display:flex;flex-direction:column}
+  .folio .cover h1{font-size:clamp(36px,min(4.9vw,7.6vh),66px);margin-block:1.5vh 0}
+  .folio .cover p{margin-block:1.5vh}
+  .folio .cover>.cover-art{display:flex;align-items:end;justify-content:center;flex:1 1 150px;container-type:size}
+  .folio .cover .portrait{width:min(100%,150cqh);height:auto;margin:0}
+  .folio article{padding-block:clamp(16px,4vh,52px)}
+}
+@media screen and (max-height:650px){
+  .folio article{padding-block:12px}
+  .folio article h2{margin:4px 0;font-size:26px}
+  .folio article .field{margin:8px 0}
+  .folio article .field input{margin-top:0;padding-block:8px}
+  .folio article .row{gap:6px}
+}
 </style>
 </head>
 <body>
@@ -121,8 +142,8 @@ function showError(el, e) {
 function viewLogin(mode) {
   mode = mode || 'login';
   app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small></header>' +
-    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><img class="portrait" src="folio.webp" alt=""></div>' +
-    '<article><small>' + (mode === 'login' ? '01　/　SIGN IN' : '02　/　REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
+    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp" alt=""></div></div>' +
+    '<article><small>' + (mode === 'login' ? 'SIGN IN' : 'REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
       (heldAttempt && !heldAttempt.saved ? '請勿關閉或重新整理此頁面。' : '') + '</p>' : '') +
@@ -746,4 +767,5 @@ render();
 </script>
 </body>
 </html>
+
 
