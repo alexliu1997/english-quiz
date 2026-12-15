@@ -246,3 +246,23 @@
   .qe-divider{--reach:-8px}
   .welcome svg{width:22%}
 }
+
+@media screen and (max-width:767px) {
+  .app:has(#examMount){padding:8px}
+  .app:has(#examMount) .app-head,.app:has(#examMount) .app-nav{margin-bottom:6px}
+  .app:has(#examMount) .app-head .muted{font-size:12px}
+  .app:has(#examMount) .app-head h1{font-size:17px}
+  .qe{padding:4px}
+  .qe-head{margin-bottom:0;gap:6px}
+  .qe-head h1{font-size:15px;line-height:1.35}
+  .qe-timer{padding:5px 8px}
+  .qe-picker summary{cursor:pointer;color:var(--accent);font-weight:700;padding:11px 2px}
+  .qe-picker .qe-nums{max-height:36dvh;overflow:auto;padding:5px}
+  .qe-main:not(.qe-reading){min-height:0}
+  .qe-pane{padding:12px}
+  .qe-stem{margin-bottom:10px}
+  .qe-opt{padding:8px 10px;min-height:44px}
+  .qe-foot{display:grid;grid-template-columns: .8fr 1.25fr 1fr 1fr;gap:4px;margin-top:8px}
+  .qe-foot .qe-nav{display:contents}
+  .qe-foot .qe-btn{min-width:0;padding:0 2px;min-height:44px;font-size:clamp(12px,3.8vw,15px);white-space:nowrap;border-radius:10px}
+}
