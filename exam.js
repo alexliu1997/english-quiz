@@ -201,7 +201,10 @@ var options = '<option value="">請選擇</option>' +
                 '" data-timer>' + fmtTime(remainSec) + '</div>'
               : '') +
           '</div>' +
+          (wide ? '' : '<details class="qe-picker"><summary>第 ' + (current + 1) +
+            ' / ' + questions.length + ' 題　選擇題號</summary>') +
           '<div class="qe-nums">' + nums + '</div>' +
+          (wide ? '' : '</details>') +
           main +
           '<div class="qe-foot">' +
             '<button type="button" class="qe-btn primary" data-submit' +
@@ -210,7 +213,8 @@ var options = '<option value="">請選擇</option>' +
             '<span class="qe-nav">' +
             '<button type="button" class="qe-btn' +
               (q && marked[q.id] ? ' mark-on' : '') + '" data-mark>' +
-              (q && marked[q.id] ? '取消待檢查' : '標記待檢查') + '</button>' +
+              (wide ? (q && marked[q.id] ? '取消待檢查' : '標記待檢查') :
+                (q && marked[q.id] ? '取消標記' : '標記')) + '</button>' +
             '<button type="button" class="qe-btn" data-prev' +
               (current === 0 ? ' disabled' : '') + '>上一題</button>' +
             '<button type="button" class="qe-btn" data-next' +
@@ -228,10 +232,14 @@ var options = '<option value="">請選擇</option>' +
     }
 
     function bind(q, vertical) {
+      function showQuestion() {
+        save(); render();
+        if (window.innerWidth < 768 && el.scrollIntoView) el.scrollIntoView({block:'start'});
+      }
       el.querySelectorAll('[data-jump]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           current = Number(btn.getAttribute('data-jump'));
-          save(); render();
+          showQuestion();
         });
       });
       var prev = el.querySelector('[data-prev]');
@@ -239,10 +247,10 @@ var next = el.querySelector('[data-next]');
       var mark = el.querySelector('[data-mark]');
       var submitBtn = el.querySelector('[data-submit]');
       if (prev) prev.addEventListener('click', function () {
-        if (current > 0) { current--; save(); render(); }
+        if (current > 0) { current--; showQuestion(); }
       });
       if (next) next.addEventListener('click', function () {
-        if (current < questions.length - 1) { current++; save(); render(); }
+        if (current < questions.length - 1) { current++; showQuestion(); }
       });
       if (mark && q) mark.addEventListener('click', function () {
         marked[q.id] = !marked[q.id];
