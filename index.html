@@ -177,6 +177,13 @@ function viewHome() {
 }
 
 // ---------- 考試頁：成卷 + 電腦命題 ----------
+// 成卷練習上方的說明（依考試）。卷子名稱只寫年度和考試；
+// 某份卷子計分和這裡不同時，才在那份卷子名稱另外註明。
+var PAPER_NOTICE = {
+  '學測': '學測考古題只收選擇題 1–46 題，滿分 62 分，不含混合題、翻譯與作文。',
+  '會考': '會考考古題只收閱讀 1–43 題，每題 1 分，滿分 43 分，不含聽力。'
+};
+
 function viewExam(exam) {
   var p = prefs();
   app.innerHTML = head(exam, 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
@@ -205,6 +212,8 @@ function viewExam(exam) {
           '<button class="btn primary" id="continueAuto">繼續作答</button>' +
           '<button class="btn" id="discardAuto">放棄</button></div>' : '') +
       '<div class="card"><h2>成卷練習</h2>' +
+      (item.papers.length && PAPER_NOTICE[exam]
+        ? '<p class="paper-notice">' + V.esc(PAPER_NOTICE[exam]) + '</p>' : '') +
       (item.papers.length ? item.papers.map(function (paper) {
         return '<div class="list-item"><div class="grow"><strong>' + V.esc(paper.title) +
           '</strong><div class="muted">' + paper.questionCount + ' 題・' +
