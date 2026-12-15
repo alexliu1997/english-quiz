@@ -225,3 +225,24 @@
   .subject:hover{transform:translateY(-2px)}
 }
 @media print{.radar,.tip,.trend,.welcome{display:none}}
+
+/* Keep the 8px grid track. Extend only the pointer target into pane padding. */
+@media screen and (max-width:1024px), screen and (pointer:coarse) {
+  .qe-num{min-width:40px;height:40px;font-size:15px}
+  .qe-nums{gap:8px}
+  .btn,.qe-btn,.app-nav a{min-height:44px}
+  .app-nav a,a.btn{display:inline-flex;align-items:center;justify-content:center}
+  .welcome svg{width:26%}
+  .welcome>div{min-width:0}
+}
+@media screen and (max-width:1024px), screen and (any-pointer:coarse) {
+  .qe-divider{--reach:-6px;z-index:1}
+  .qe-divider::before{content:"";position:absolute;inset:0 var(--reach);touch-action:none}
+  .qe-main.vertical .qe-divider::before{inset:var(--reach) 0}
+}
+@media screen and (max-width:560px), screen and (max-width:767px) and (pointer:coarse) {
+  .qe-num{min-width:44px;height:44px;font-size:16px}
+  .btn,.qe-btn{min-height:48px}
+  .qe-divider{--reach:-8px}
+  .welcome svg{width:22%}
+}
