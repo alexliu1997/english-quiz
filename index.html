@@ -142,7 +142,7 @@ function showError(el, e) {
 function viewLogin(mode) {
   mode = mode || 'login';
   app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small></header>' +
-    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp" alt=""></div></div>' +
+    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp?v=a701c41c" alt=""></div></div>' +
     '<article><small>' + (mode === 'login' ? 'SIGN IN' : 'REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
@@ -187,7 +187,7 @@ var account = document.getElementById('account').value.trim();
 // ---------- 首頁：被指派的考試 ----------
 function banner(title, note) {
   return '<section class="daily"><div><small>DAILY PRACTICE</small><h2>' + V.esc(title) +
-    '</h2><p>' + V.esc(note) + '</p></div><img src="folio.webp" alt=""></section>';
+    '</h2><p>' + V.esc(note) + '</p></div><img src="folio.webp?v=a701c41c" alt=""></section>';
 }
 
 function trend(list) {
