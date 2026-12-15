@@ -7,4 +7,4 @@
 - `api.js`、`Code.gs`、`grading.js`、`compose.js`：貼到 Apps Script 的後端
 - 網址加 `?mock=1` 可用假資料試用；後端網址寫在 index.html 和 teacher.html 的 `DEFAULT_API`，網址加 `?api=` 可暫時改用別的後端
 
-測試：`node grading.test.js && node compose.test.js && node api.test.js && node view-utils.test.js`
+測試：`node grading.test.js && node compose.test.js && node api.test.js && node view-utils.test.js && node passage-image.test.js`

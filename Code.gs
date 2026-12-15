@@ -170,7 +170,7 @@ function setupSheets() {
   var tabs = {
     '帳號': ['account', 'name', 'salt', 'hash', 'role', 'token', 'tokenExp', 'createdAt'],
     '指派': ['account', 'exam'],
-    '文章': ['id', 'title', 'text'],
+    '文章': ['id', 'title', 'text', 'image'],
     '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin', 'category'],
     '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds', 'answers',
       'score', 'maxScore', 'result', 'submittedAt', 'attemptId']

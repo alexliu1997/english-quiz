@@ -135,7 +135,9 @@ function collectPassages(db, questions) {
       byId[String(row.id)] = {
         id: String(row.id),
         title: row.title === undefined || row.title === null ? '' : String(row.title),
-        text: row.text === undefined || row.text === null ? '' : String(row.text)
+        text: row.text === undefined || row.text === null ? '' : String(row.text),
+        // 文章圖片網址（海報、菜單、圖表等）。舊試算表沒有這欄就是空字串。
+        image: row.image === undefined || row.image === null ? '' : String(row.image).trim()
       };
     }
   });

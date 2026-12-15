@@ -20,7 +20,7 @@ var QUESTION_HEADERS = ['id', 'exam', 'type', 'stem', 'image', 'options',
 var HEADERS = {
   '帳號': ['account', 'name', 'salt', 'hash', 'role', 'token', 'tokenExp', 'createdAt'],
   '指派': ['account', 'exam'],
-  '文章': ['id', 'title', 'text'],
+  '文章': ['id', 'title', 'text', 'image'],
   '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin', 'category'],
   '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds',
     'answers', 'score', 'maxScore', 'result', 'submittedAt', 'attemptId'],
@@ -98,7 +98,8 @@ db.append('帳號', {
   hash: hashPw('tsalt', 'teach123'), role: 'teacher',
   token: '', tokenExp: 0, createdAt: nowMs
 });
-db.append('文章', { id: 'p1', title: 'A Library', text: 'Mia opened a library.' });
+db.append('文章', { id: 'p1', title: 'A Library', text: 'Mia opened a library.',
+  image: ' images/papers/p1.png ' });
 db.append('會考', q('q1', '會考', { passageId: 'p1' }));
 db.append('會考', q('q2', '會考', {
   type: 'fill', options: JSON.stringify([]), answer: JSON.stringify('despite')
@@ -175,6 +176,7 @@ assert(r.questions.every(function (x) {
   return !('answer' in x) && !('explanation' in x);
 }), 'getPaper strips answer/explanation');
 assert(r.passages.length === 1 && r.passages[0].id === 'p1', 'passages included');
+assert(r.passages[0].image === 'images/papers/p1.png', 'passage image passed through, trimmed');
 // 8. 沒指派不能拿卷子
 r = call({ action: 'getPaper', token: stu, paperId: 'paper2' });
 assert(!r.ok, 'unassigned paper rejected');

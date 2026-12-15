@@ -130,6 +130,14 @@ var options = '<option value="">請選擇</option>' +
       }).join('');
     }
 
+    // 題組文章的圖（海報、菜單、圖表等），放在標題下、內文上
+    function passageImage(passage) {
+      return passage.image
+        ? '<img class="qe-passage-img" alt="' + esc(passage.title) + '" src="' +
+          esc(passage.image) + '">'
+        : '';
+    }
+
     // 文章內文＋文末單字註釋（獨立小框）
     function passageBody(text) {
       var V = typeof QuizView !== 'undefined' ? QuizView : null;
@@ -166,7 +174,7 @@ var options = '<option value="">請選擇</option>' +
           ? '<div class="qe-pane qe-passage" data-passage="' + esc(passage.id) +
             '" tabindex="0" role="region" aria-label="閱讀文章：' +
             esc(passage.title) + '"><h2>' + esc(passage.title) +
-            '</h2>' + passageBody(passage.text) + '</div>'
+            '</h2>' + passageImage(passage) + passageBody(passage.text) + '</div>'
           : '<div class="qe-pane">' + stemHtml(q) + '</div>';
         var right = '<div class="qe-pane" data-qpane="' + esc(q.id) + '">' +
           (passage ? stemHtml(q) : '') + answerHtml(q) + '</div>';
