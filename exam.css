@@ -1,9 +1,9 @@
 /* 共用樣式：CSS 變數沿用第一批 exam.html；含作答頁(qe-)、結果頁(qr-)、
    學生/老師頁(app-) 與列印樣式，三個頁面都載入這一份。 */
   :root{
-    --bg:#EEF2F7; --surface:#FFFFFF; --fg:#2A2F36; --muted:#5E6775;
-    --line:#E1E6ED; --accent:#0E8E75; --accent-soft:#DDF3EB;
-    --warn:#8A5A00; --warn-soft:#FBEFD2; --radius:14px;
+    --bg:#f6f2ea; --surface:#fffefa; --fg:#203451; --muted:#595e68;
+    --line:#ddd4c5; --accent:#993832; --accent-soft:#fae3da;
+    --warn:#754900; --warn-soft:#fff0ca; --radius:14px;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);
@@ -143,7 +143,7 @@
   .qr-q .stem{font-size:16px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
   .qr-q .stem img{max-width:100%;display:block;margin:12px 0;border-radius:var(--radius)}
   .qr-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
-  .qr-badge.ok{background:var(--accent-soft);color:var(--accent)}
+  .qr-badge.ok{background:#e2f1e7;color:#24573c}
   .qr-badge.no{background:#FDECEA;color:#B3261E}
   .qr-badge.part{background:var(--warn-soft);color:var(--warn)}
   .qr-ans{margin:6px 0;line-height:1.7}
@@ -183,26 +183,25 @@
 }
 
 @media screen {
-  :root{--bg:#f3f7f7;--fg:#163047;--accent:#067264;--accent-soft:#dcf5ed;--line:#dae5e6}
   .app{padding-block:26px 52px}
   .app-head h1{font-size:23px;border-left:5px solid var(--accent);padding-left:12px}
   .app-head,.card,.qr-head,.qr-q{overflow-wrap:anywhere}
-  .app-nav a.on{background:#15334a;color:white;border-color:#15334a}
-  .card,.qr-head,.qr-q,.qe-main{box-shadow:0 5px 16px #16304708}
+  .app-nav a.on{background:#203451;color:white;border-color:#203451}
+  .card,.qr-head,.qr-q,.qe-main{box-shadow:0 5px 16px #20345109}
   .card,.qr-head{padding:clamp(16px,3vw,28px)}
   .welcome{display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding:clamp(20px,4vw,36px);margin-bottom:20px;color:#e3f1ef;overflow-wrap:anywhere;
-    background:linear-gradient(110deg,#132d46,#135459);border-radius:20px}
+    padding:clamp(20px,4vw,36px);margin-bottom:20px;color:#fffefa;overflow-wrap:anywhere;
+    background:#203451;border-radius:20px}
   .welcome svg{width:30%;max-width:192px;flex:none}
   .welcome small,.subject small{letter-spacing:.17em;font-size:12px;font-weight:bold}
-  .welcome small{color:#87e4ca}
+  .welcome small{color:#f7c86e}
   .welcome h2{color:white;font-size:clamp(23px,4vw,34px);margin:9px 0}
   .subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:16px;margin-bottom:20px}
   .subject{display:grid;gap:6px;text-decoration:none;color:var(--fg);margin:0}
   .subject small,.subject b,.trend a{color:var(--accent)}
   .subject strong{font-size:26px;margin-top:10px}
   .subject b{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
-  .subject:hover,.btn:hover,.qe-opt:hover{border-color:var(--accent);box-shadow:0 5px 16px #06726418}
+  .subject:hover,.btn:hover,.qe-opt:hover{border-color:var(--accent);box-shadow:0 5px 16px #99383218}
   .trend{display:flex;align-items:end;border-bottom:1px solid var(--line);margin-top:18px}
   .trend a{display:flex;flex-direction:column;justify-content:end;min-height:44px;flex:1;text-align:center;font-size:13px;font-weight:bold;text-decoration:none}
   .trend i{display:block;background:#476483;max-width:46px;width:70%;margin:6px auto 0;border-radius:6px 6px 0 0}
@@ -210,7 +209,7 @@
   .compose>.field{padding-top:16px;border-top:1px solid var(--line)}
   .compose .checks{gap:8px}
   .compose .checks label{padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:12px}
-  .compose .checks label:has(:checked){background:var(--accent-soft);border-color:var(--accent);color:#08594e}
+  .compose .checks label:has(:checked){background:var(--accent-soft);border-color:var(--accent);color:#7d302b}
   .compose .checks input{padding:0;margin:0}
   #compose,#submit{width:100%;min-height:48px}
   .qe-stem,.qe-opt{line-height:1.65}
@@ -223,7 +222,7 @@
   .distribution>div{flex:1 1 360px;min-width:0}
   .radar{width:184px;max-width:100%;margin:auto;fill:var(--fg)}
   .qr-skill .nums{width:auto}
-  :focus-visible{outline:3px solid #2368ad;outline-offset:3px}
+  :focus-visible{outline:3px solid #993832;outline-offset:3px}
 }
 @media screen and (max-width:560px){
   .qr-skill{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:14px}
@@ -290,3 +289,18 @@
   .paper-row .btn.btn-sm{min-height:44px}
 }
 @media print{.qr-score i,.skill-key{display:none}}
+
+@media screen {
+  :root{--gold:#e3a641}
+  .app a:not(.btn):not(.subject):not(.app-nav a):not(.trend a){color:var(--accent)}
+  .qe-num.marked,.qe-btn.mark-on,.notice,.qe-timer.low{border-color:var(--gold)}
+  .qe-num.current{outline-color:var(--fg)}
+  .qe-picker summary:focus-visible,.app-nav a.on:focus-visible{outline-color:var(--accent)}
+  .table-wrap{border-radius:10px;border:1px solid var(--line)}
+  table.students thead th{color:var(--surface);background:var(--fg);border-bottom:3px solid var(--gold)}
+  table.students tbody tr:nth-child(even){background:var(--bg)}
+  table.students tbody tr:hover{background:var(--accent-soft)}
+  .paper-row:hover{background:var(--bg)}
+  .qr-head{border-top:4px solid var(--fg)}
+  .tip{border-inline-start:4px solid var(--gold)}
+}
