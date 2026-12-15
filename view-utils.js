@@ -150,7 +150,57 @@ var QuizView = (function () {
     return Object.prototype.hasOwnProperty.call(EXAM_LABELS, key) ? EXAM_LABELS[key] : key;
   }
 
+  // 同一頁放大圖片：帶 data-zoom 的圖片被點時，蓋一層暗底顯示原圖。
+  // 點圖片以外的地方、按 ×、或按 Esc 都會關掉；作答畫面不會重畫，進度不受影響。
+  // doc 是 document（測試時傳假的），同一個 doc 只裝一次。
+  function setupLightbox(doc) {
+    if (!doc) return null;
+    if (doc.__quizLightbox) return doc.__quizLightbox;
+    var box = null;
+    var bodyOverflow = '';
+    function onKey(e) { if (e && (e.key === 'Escape' || e.key === 'Esc')) close(); }
+    function close() {
+      if (!box) return;
+      if (box.parentNode) box.parentNode.removeChild(box);
+      box = null;
+      doc.removeEventListener('keydown', onKey);
+      if (doc.body && doc.body.style) doc.body.style.overflow = bodyOverflow;
+    }
+    function open(src, alt) {
+      close();
+      box = doc.createElement('div');
+      box.className = 'qz-lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', alt || '放大圖片');
+      box.innerHTML = '<img class="qz-lightbox-img" src="' + esc(src) + '" alt="' + esc(alt || '') +
+        '"><button type="button" class="qz-lightbox-x" aria-label="關閉">×</button>';
+      var opened = box;
+      box.addEventListener('click', function (e) {
+        var t = e && e.target;
+        var isImg = t && t !== opened && t.className === 'qz-lightbox-img';
+        if (!isImg) close();
+      });
+      doc.addEventListener('keydown', onKey);
+      if (doc.body && doc.body.style) {
+        bodyOverflow = doc.body.style.overflow || '';
+        doc.body.style.overflow = 'hidden'; // 背景不跟著捲
+      }
+      doc.body.appendChild(box);
+    }
+    doc.addEventListener('click', function (e) {
+      var t = e && e.target;
+      var src = t && t.getAttribute ? t.getAttribute('data-zoom') : '';
+      if (!src) return;
+      if (e.preventDefault) e.preventDefault();
+      open(src, t.getAttribute('alt'));
+    });
+    doc.__quizLightbox = { open: open, close: close, isOpen: function () { return !!box; } };
+    return doc.__quizLightbox;
+  }
+
   return {
+    setupLightbox: setupLightbox,
     examLabel: examLabel,
     orderPapers: orderPapers, paperCategory: paperCategory,
     esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
@@ -163,4 +213,5 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = QuizView;
 } else if (typeof window !== 'undefined') {
   window.QuizView = QuizView;
+  if (typeof document !== 'undefined') QuizView.setupLightbox(document);
 }

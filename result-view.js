@@ -110,9 +110,8 @@ var QuizResult = (function () {
         var g = V.splitGlossary(passage.text);
         var inner = '<div class="passage"><strong>' + V.esc(passage.title) +
           '</strong>' + (passage.image
-            ? '<a href="' + V.esc(passage.image) + '" target="_blank" rel="noopener">' +
-              '<img class="qr-passage-img" alt="' + V.esc(passage.title) + '" src="' +
-              V.esc(passage.image) + '"></a>'
+            ? '<img class="qr-passage-img" alt="' + V.esc(passage.title) + '" src="' +
+              V.esc(passage.image) + '" data-zoom="' + V.esc(passage.image) + '">'
             : '\n') + V.esc(g.body) + '</div>' + (g.notes.length
             ? '<aside class="qe-gloss" aria-label="註"><div class="qe-gloss-h">註</div>' +
               g.notes.map(function (n) { return '<div>' + V.esc(n) + '</div>'; }).join('') +
@@ -132,7 +131,8 @@ var QuizResult = (function () {
           (q.skill ? '・' + V.esc(q.skill) : '') + '</span></div>' +
         passageHtml +
         '<div class="stem">' + V.esc(q.stem || '') +
-          (q.image ? '<img alt="" src="' + V.esc(q.image) + '">' : '') + '</div>' +
+          (q.image ? '<img alt="題目圖片" src="' + V.esc(q.image) + '" data-zoom="' +
+            V.esc(q.image) + '">' : '') + '</div>' +
         '<div class="qr-ans"><span class="label">你的答案</span></div>' +
         linesHtml(q, given, expected) +
         '<div class="qr-ans"><span class="label">正確答案</span></div>' +

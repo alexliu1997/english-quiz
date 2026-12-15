@@ -32,6 +32,12 @@
   .qe-passage h2{margin-top:0;font-size:18px}
   .qe-passage p{white-space:pre-wrap}
   .qe-passage-img{max-width:100%;display:block;margin:4px 0 4px;border-radius:var(--radius);cursor:zoom-in}
+  img[data-zoom]{cursor:zoom-in}
+  .qz-lightbox{position:fixed;inset:0;z-index:1000;background:rgba(15,20,30,.86);overflow:auto;
+    display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;cursor:zoom-out}
+  .qz-lightbox-img{max-width:100%;max-height:100%;height:auto;margin:auto;background:#fff;border-radius:6px;cursor:default}
+  .qz-lightbox-x{position:fixed;top:10px;right:12px;width:40px;height:40px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.92);color:#203451;font-size:26px;line-height:40px;padding:0;cursor:pointer}
   .qe-img-hint{font-size:12px;color:var(--muted);margin-bottom:12px}
   /* 文末單字註釋：和內文分開的小框 */
   .qe-gloss{margin:16px 0 4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
