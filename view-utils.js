@@ -143,7 +143,15 @@ var QuizView = (function () {
     return paper && /考古題/.test(String(paper.title || '')) ? '考古題' : '模擬題';
   }
 
+  // 考試的顯示名稱。試算表分頁和指派仍用原本的考試代號（例如 SAT），只改畫面上的字。
+  var EXAM_LABELS = { 'SAT': 'SAT（R&W）' };
+  function examLabel(exam) {
+    var key = String(exam == null ? '' : exam);
+    return Object.prototype.hasOwnProperty.call(EXAM_LABELS, key) ? EXAM_LABELS[key] : key;
+  }
+
   return {
+    examLabel: examLabel,
     orderPapers: orderPapers, paperCategory: paperCategory,
     esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
 bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,

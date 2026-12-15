@@ -228,7 +228,7 @@ function viewHome() {
         if (stamp < 0) stamp = 0;
         var decoration = stamp === 5 ? ' illustrated sat-art' : ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
         return '<a class="card subject' + decoration + '" href="#exam/' + encodeURIComponent(item.exam) + '">' +
-          '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(item.exam) +
+          '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(V.examLabel(item.exam)) +
           '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
       }).join('') + '</div><div id="recent"></div>';
     var recent = document.getElementById('recent');
@@ -252,7 +252,7 @@ var PAPER_NOTICE = {
 
 function viewExam(exam) {
   var p = prefs();
-  app.innerHTML = head(exam, 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head(V.examLabel(exam), 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   // 作答紀錄和考試清單同時抓：成卷清單要用它排「沒做過的在前」，
   // 「選擇要過濾的試卷」也共用。抓失敗就照原順序、不標做過。
@@ -563,7 +563,7 @@ function viewTake() {
   var saved = p.resume && readLocal(resumeKey);
   var attempt = paper.attemptId || (saved && saved.attemptId) || newAttemptId();
   paper.attemptId = attempt;
-  app.innerHTML = head(paper.exam || paper.title, 'home') +
+  app.innerHTML = head(paper.exam ? V.examLabel(paper.exam) : paper.title, 'home') +
     '<div id="takeMsg" role="status"></div><div id="examMount"></div>';
   bindHead();
   if (paper.backupFailed) backupWarning();
