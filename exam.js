@@ -132,9 +132,12 @@ var options = '<option value="">請選擇</option>' +
 
     // 題組文章的圖（海報、菜單、圖表等），放在標題下、內文上
     function passageImage(passage) {
+      // 點圖在新分頁開原圖，手機上可以放大看小字
       return passage.image
-        ? '<img class="qe-passage-img" alt="' + esc(passage.title) + '" src="' +
-          esc(passage.image) + '">'
+        ? '<a class="qe-img-link" href="' + esc(passage.image) +
+          '" target="_blank" rel="noopener"><img class="qe-passage-img" alt="' +
+          esc(passage.title) + '" src="' + esc(passage.image) + '"></a>' +
+          '<div class="qe-img-hint">點圖可放大</div>'
         : '';
     }
 

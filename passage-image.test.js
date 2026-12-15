@@ -24,6 +24,9 @@ for (const width of [390, 1280]) {
   const stop = window.QuizExam.mount(el, { questions, passages: [withImg, noImg] });
   assert(el.innerHTML.includes('<img class="qe-passage-img" alt="Menu &lt;A&gt;" src="images/papers/c112p1.png">'),
     'exam page shows passage image (' + width + ')');
+  assert(el.innerHTML.includes('<a class="qe-img-link" href="images/papers/c112p1.png" target="_blank" rel="noopener">'),
+    'tapping the image opens the full picture');
+  checks += 1;
   assert(el.innerHTML.indexOf('qe-passage-img') < el.innerHTML.indexOf('Look at the menu.'),
     'image sits above passage text');
   events['[data-next]']();
