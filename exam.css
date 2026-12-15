@@ -31,6 +31,7 @@
   .qe-pane{padding:20px;overflow:auto;line-height:1.7}
   .qe-passage h2{margin-top:0;font-size:18px}
   .qe-passage p{white-space:pre-wrap}
+  .qe-passage-img{max-width:100%;display:block;margin:4px 0 12px;border-radius:var(--radius)}
   /* 文末單字註釋：和內文分開的小框 */
   .qe-gloss{margin:16px 0 4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
     font-size:14px;line-height:1.6;color:var(--muted);background:var(--bg)}
@@ -153,6 +154,7 @@
   .qr details{margin:10px 0}
   .qr details summary{cursor:pointer;color:var(--accent);font-weight:700}
   .qr .passage{line-height:1.7;white-space:pre-wrap}
+  .qr .passage .qr-passage-img{max-width:100%;display:block;margin:8px 0 12px;border-radius:var(--radius)}
 
   /* ---- 列印（老師檢討頁「列印／存 PDF」） ---- */
   @media print{

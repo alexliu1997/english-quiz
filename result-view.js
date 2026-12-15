@@ -4,7 +4,7 @@
 // QuizResult.render(el, submission, { printable })
 // submission 形狀（submit 回應或 getSubmission 的 submission 皆可）：
 //   { score, maxScore, bySkill, results:[{id,earned,max,correct,given,expected,explanation}],
-//     questions:[...含 options/items/passageId...], passages:[{id,title,text}],
+//     questions:[...含 options/items/passageId...], passages:[{id,title,text,image}],
 //     exam, name, submittedAt }
 // getSubmission 那包分數在 submission.result 裡，這裡自動攤平。
 // printable:true 時上方多顯示學生姓名、題組文章直接展開（不收合）。
@@ -109,7 +109,10 @@ var QuizResult = (function () {
         shownPassages[passage.id] = true;
         var g = V.splitGlossary(passage.text);
         var inner = '<div class="passage"><strong>' + V.esc(passage.title) +
-          '</strong>\n' + V.esc(g.body) + '</div>' + (g.notes.length
+          '</strong>' + (passage.image
+            ? '<img class="qr-passage-img" alt="' + V.esc(passage.title) + '" src="' +
+              V.esc(passage.image) + '">'
+            : '\n') + V.esc(g.body) + '</div>' + (g.notes.length
             ? '<aside class="qe-gloss" aria-label="註"><div class="qe-gloss-h">註</div>' +
               g.notes.map(function (n) { return '<div>' + V.esc(n) + '</div>'; }).join('') +
               '</aside>'
