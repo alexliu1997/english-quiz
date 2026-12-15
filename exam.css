@@ -103,6 +103,8 @@
   .pick-table th,.pick-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
   .pick-table th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--surface)}
   .pick-table input{width:18px;height:18px;accent-color:var(--accent)}
+  .paper-notice{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.6;
+    color:var(--muted);background:var(--bg);border:1px solid var(--line)}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);
     border-radius:var(--radius);padding:12px 14px;margin:12px 0}
   .list-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
