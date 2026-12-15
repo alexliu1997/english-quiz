@@ -44,6 +44,7 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 .daily:after{content:'';position:absolute;left:0;bottom:-1px;width:100%;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 25' preserveAspectRatio='none'%3E%3Cpath fill='%23e3a641' d='M0 3 Q110 29 295 9T600 9V25H0Z'/%3E%3C/svg%3E") center/100% 100%}
 .daily~.subjects{grid-template-columns:repeat(2,minmax(0,1fr))}
 .subject.illustrated{grid-template-columns:1fr 36%;align-items:center}
+.illustrated.sat-art:after{background:center/contain no-repeat url(sat-rw.webp)}
 .illustrated:after{content:"";grid-column:2;grid-row:1/5;background:url(stamps.webp) var(--pos)/300% 200% no-repeat;aspect-ratio:1;mix-blend-mode:multiply}
 @media(max-width:680px){.daily{padding:16px 4% 22px}.daily img{width:43%;margin-right:-5%}.daily p{font-size:12px}.daily~.subjects{grid-template-columns:1fr}}
 .folio .cover>.cover-art{display:contents;margin:0;position:static}
@@ -225,7 +226,7 @@ function viewHome() {
         var stamp = [/會考/, /學測|學力測驗|全民英檢|GEPT|GSAT/, /多益|TOEIC/, /雅思|IELTS/, /托福|TOEFL/, /SAT/]
           .findIndex(function (pattern) { return pattern.test(examName); });
         if (stamp < 0) stamp = 0;
-        var decoration = ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
+        var decoration = stamp === 5 ? ' illustrated sat-art' : ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
         return '<a class="card subject' + decoration + '" href="#exam/' + encodeURIComponent(item.exam) + '">' +
           '<small>EXAM / ' + String(i + 1).padStart(2, '0') + '</small><strong>' + V.esc(item.exam) +
           '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
