@@ -200,7 +200,7 @@ function trend(list) {
     rows.map(function (s) {
       var n = V.pct(s.score, s.maxScore);
       return '<a href="#record/' + encodeURIComponent(s.id) + '" title="' + V.esc(V.fmtDate(s.submittedAt)) +
-        '">' + n + '%<i style="height:' + n * .7 + 'px"></i></a>';
+        '" aria-label="' + V.esc(V.fmtDate(s.submittedAt)) + '，得分率 ' + n + '%，查看作答紀錄">' + n + '%<i style="height:' + Math.max(4, n * .7) + 'px"></i></a>';
     }).join('') + '</div></section>';
 }
 

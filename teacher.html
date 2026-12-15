@@ -93,10 +93,36 @@ function viewLogin() {
 }
 
 // ---------- 學生列表：指派 / 取消 / 重設密碼 ----------
+function categoryReport(exams) {
+  var warnings = [], count = 0;
+  exams.forEach(function (exam) {
+    (exam.papers || []).forEach(function (paper) {
+      count++;
+      var c = String(paper.category || '').trim();
+      var label = exam.exam + '／' + (paper.title || paper.id);
+      if (paper.category === undefined) warnings.push(label + '：未收到分類欄位');
+      else if (c && c !== '考古題' && c !== '模擬題') warnings.push(label + '：「' + c + '」目前會歸為模擬題，請確認試算表分類');
+    });
+  });
+  return '已檢查 ' + count + ' 份試卷，' + (warnings.length ? warnings.join('；') : '未發現異常分類') + '。空白分類依卷名判定。';
+}
+
 function viewStudents() {
   app.innerHTML = head('學生列表', 'students') +
+    '<button class="btn" id="checkCategories">檢查試卷分類</button><p role="status" id="categoryReport"></p>' +
     '<div id="msg"></div><div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
+  var check = document.getElementById('checkCategories');
+  var report = document.getElementById('categoryReport');
+  check.onclick = function () {
+    check.disabled = true;
+    report.textContent = '檢查中…';
+    API.call('listExams').then(function (data) {
+      report.textContent = categoryReport(data.exams);
+    }).catch(function () {
+      report.textContent = '無法檢查試卷分類，請稍後重試。';
+    }).finally(function () { check.disabled = false; });
+  };
   API.call('listStudents').then(function (data) {
     var students = data.students || [];
     if (!students.length) {

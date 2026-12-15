@@ -234,7 +234,14 @@ var options = '<option value="">請選擇</option>' +
     function bind(q, vertical) {
       function showQuestion() {
         save(); render();
-        if (window.innerWidth < 768 && el.scrollIntoView) el.scrollIntoView({block:'start'});
+        if (window.innerWidth < 768 && el.scrollIntoView) {
+          var stem = el.querySelector('.qe-stem');
+          if (!stem) return;
+          var rect = stem.getBoundingClientRect();
+          if (rect.top < 0 || rect.top + Math.min(60, rect.height) > window.innerHeight) {
+            el.scrollIntoView({block:'start'});
+          }
+        }
       }
       el.querySelectorAll('[data-jump]').forEach(function (btn) {
         btn.addEventListener('click', function () {

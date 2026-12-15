@@ -57,8 +57,8 @@ var QuizResult = (function () {
         var points = rows.map(function (row, i) {
           return point(i, .74 * (level === null ? row.percent : level)).join(',');
         });
-        return '<polygon points="' + points.join(' ') + '" fill="' + (level ? 'none' : '#26ad923d') +
-          '" stroke="' + (level ? '#c4d7dc' : '#087365') + '"/>';
+        return '<polygon points="' + points.join(' ') + '" fill="' + (level ? 'none' : '#99383230') +
+          '" stroke="' + (level ? '#c4d7dc' : '#993832') + '"/>';
       }).join('') + rows.map(function (_, i) {
         var p = point(i, 90);
         return '<text text-anchor="middle" x="' + p[0] + '" y="' + (p[1]+5) + '">' + (i+1) + '</text>';
@@ -90,7 +90,8 @@ var QuizResult = (function () {
       var weak = skillRows.find(function (r) { return r.max > 0 && r.percent < 100 && r.skill !== '未分類'; });
       head += '<h3>能力分數</h3>' + (weak && !opts.printable ?
         '<p class="tip">下次練習建議優先加強「' + V.esc(weak.skill) + '」。</p>' : '') +
-        '<div class="distribution">' + chart + '<div>' + skillRows.map(function (row, i) {
+        '<div class="distribution">' + (chart ? '<div>' + chart + '<p class="skill-key">從頂端順時針依序為 ' +
+          skillRows.map(function (r,i) { return (i+1) + ' ' + V.esc(r.skill); }).join('、') + '</p></div>' : '') + '<div>' + skillRows.map(function (row, i) {
         return '<div class="qr-skill"><span class="name">' + (chart ? (i+1) + '. ' : '') + V.esc(row.skill) + '</span>' +
           '<span class="qr-bar"><i style="width:' + row.percent + '%"></i></span>' +
           '<span class="nums">' + V.fmtScore(row.earned) + ' / ' +
