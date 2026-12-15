@@ -168,3 +168,81 @@
   .qz-bar span{animation:qzPulse 2s ease-in-out infinite alternate;width:100%;transform:none}
   @keyframes qzPulse{from{opacity:.25}to{opacity:.6}}
 }
+
+@media screen {
+  :root{--bg:#f3f7f7;--fg:#163047;--accent:#067264;--accent-soft:#dcf5ed;--line:#dae5e6}
+  .app{padding-block:26px 52px}
+  .app-head h1{font-size:23px;border-left:5px solid var(--accent);padding-left:12px}
+  .app-head,.card,.qr-head,.qr-q{overflow-wrap:anywhere}
+  .app-nav a.on{background:#15334a;color:white;border-color:#15334a}
+  .card,.qr-head,.qr-q,.qe-main{box-shadow:0 5px 16px #16304708}
+  .card,.qr-head{padding:clamp(16px,3vw,28px)}
+  .welcome{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:clamp(20px,4vw,36px);margin-bottom:20px;color:#e3f1ef;overflow-wrap:anywhere;
+    background:linear-gradient(110deg,#132d46,#135459);border-radius:20px}
+  .welcome svg{width:30%;max-width:192px;flex:none}
+  .welcome small,.subject small{letter-spacing:.17em;font-size:12px;font-weight:bold}
+  .welcome small{color:#87e4ca}
+  .welcome h2{color:white;font-size:clamp(23px,4vw,34px);margin:9px 0}
+  .subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:16px;margin-bottom:20px}
+  .subject{display:grid;gap:6px;text-decoration:none;color:var(--fg);margin:0}
+  .subject small,.subject b,.trend a{color:var(--accent)}
+  .subject strong{font-size:26px;margin-top:10px}
+  .subject b{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
+  .subject:hover,.btn:hover,.qe-opt:hover{border-color:var(--accent);box-shadow:0 5px 16px #06726418}
+  .trend{display:flex;align-items:end;border-bottom:1px solid var(--line);margin-top:18px}
+  .trend a{flex:1;text-align:center;font-size:13px;font-weight:bold;text-decoration:none}
+  .trend i{display:block;background:#84cdbd;max-width:46px;width:70%;margin:6px auto 0;border-radius:6px 6px 0 0}
+  .trend a:last-child i,.trend a:hover i{background:var(--accent)}
+  .compose>.field{padding-top:16px;border-top:1px solid var(--line)}
+  .compose .checks{gap:8px}
+  .compose .checks label{padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:12px}
+  .compose .checks label:has(:checked){background:var(--accent-soft);border-color:var(--accent);color:#08594e}
+  .compose .checks input{padding:0;margin:0}
+  #compose,#submit{width:100%;min-height:48px}
+  .qe-stem,.qe-opt{line-height:1.65}
+  .qe-opt.selected{box-shadow:inset 4px 0 var(--accent)}
+  .qe-num.current{outline-offset:2px}
+  .qr-score i{display:inline-block;vertical-align:middle;margin-right:14px;width:56px;height:56px;
+    border-radius:50%;background:radial-gradient(closest-side,white 72%,transparent 74%),conic-gradient(var(--accent) var(--score),var(--bg) 0)}
+  .tip{padding:14px;background:var(--accent-soft);border-radius:10px}
+  .distribution{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .distribution>div{flex:1 1 360px;min-width:0}
+  .radar{width:184px;max-width:100%;margin:auto;fill:var(--fg)}
+  .qr-skill .nums{width:auto}
+  :focus-visible{outline:3px solid #2368ad;outline-offset:3px}
+}
+@media screen and (max-width:560px){
+  .qr-skill{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:14px}
+  .qr-skill .name{width:auto}
+  .qr-bar{grid-area:2/1/3/3;height:8px}
+  .welcome{font-size:14px}
+  .qr-score{font-size:28px}
+  .qr-score i{width:40px;height:40px;margin-right:8px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .subject,.btn,.qe-opt{transition:box-shadow .18s,border-color .18s,transform .18s}
+  .subject:hover{transform:translateY(-2px)}
+}
+@media print{.radar,.tip,.trend,.welcome{display:none}}
+
+/* Keep the 8px grid track. Extend only the pointer target into pane padding. */
+@media screen and (max-width:1024px), screen and (pointer:coarse) {
+  .qe-num{min-width:40px;height:40px;font-size:15px}
+  .qe-nums{gap:8px}
+  .btn,.qe-btn,.app-nav a{min-height:44px}
+  .app-nav a,a.btn{display:inline-flex;align-items:center;justify-content:center}
+  .welcome svg{width:26%}
+  .welcome>div{min-width:0}
+}
+@media screen and (max-width:1024px), screen and (any-pointer:coarse) {
+  .qe-divider{--reach:-6px;z-index:1}
+  .qe-divider::before{content:"";position:absolute;inset:0 var(--reach);touch-action:none}
+  .qe-main.vertical .qe-divider::before{inset:var(--reach) 0}
+}
+@media screen and (max-width:560px), screen and (max-width:767px) and (pointer:coarse) {
+  .qe-num{min-width:44px;height:44px;font-size:16px}
+  .btn,.qe-btn{min-height:48px}
+  .qe-divider{--reach:-8px}
+  .welcome svg{width:22%}
+}
