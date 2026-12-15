@@ -219,7 +219,7 @@ function viewHome() {
       location.replace('#exam/' + encodeURIComponent(exams[0].exam));
       return;
     }
-    document.getElementById('body').innerHTML = banner('你好，' + user().name, '選一場考試，開始今天的練習。') +
+    document.getElementById('body').innerHTML = banner('你好，' + user().name, '選一份考卷，開始今天的練習') +
       '<h2>我的考試</h2><div class="subjects">' + exams.map(function (item, i) {
         var stamp = ['會考','GEPT','TOEIC','IELTS','TOEFL','SAT'].findIndex(function (key) { return item.exam.toUpperCase().includes(key); });
         var decoration = stamp < 0 ? '' : ' illustrated" style="--pos:' + (stamp % 3 * 50) + '% ' + (stamp < 3 ? 0 : 100) + '%';
