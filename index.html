@@ -271,8 +271,9 @@ function viewExam(exam) {
       box.innerHTML = V.orderPapers(item.papers, subs).map(function (r) {
         var paper = r.paper;
         return '<div class="paper-row">' +
-          '<span class="paper-name" title="' + V.esc(paper.questionCount + ' 題・' +
-            paper.timeLimitMin + ' 分鐘') + '">' + V.esc(paper.title) + '</span>' +
+          '<span class="paper-name">' + V.esc(paper.title) +
+            ' <small class="paper-meta">' + V.esc(paper.questionCount + ' 題・' +
+            paper.timeLimitMin + ' 分鐘') + '</small></span>' +
           (r.done ? '<span class="paper-done">做過</span>' : '') +
           '<button class="btn primary btn-sm" data-paper="' + V.esc(paper.id) +
             '" aria-label="開始 ' + V.esc(paper.title) + '">開始</button></div>';
