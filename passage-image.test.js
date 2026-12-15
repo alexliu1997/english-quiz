@@ -9,7 +9,7 @@ const result = require('./result-view.js');
 const withImg = { id: 'p1', title: 'Menu <A>', text: 'Look at the menu.', image: 'images/papers/c112p1.png' };
 const noImg = { id: 'p2', title: 'Story', text: 'Once upon a time.' };
 const questions = [
-  { id: 'q1', type: 'single', options: ['A', 'B'], stem: 'Q1', passageId: 'p1' },
+  { id: 'q1', type: 'single', options: ['A', 'B'], stem: 'Q1', passageId: 'p1', image: 'images/papers/q1.png' },
   { id: 'q2', type: 'single', options: ['A', 'B'], stem: 'Q2', passageId: 'p2' }
 ];
 
@@ -22,10 +22,9 @@ for (const width of [390, 1280]) {
     querySelector: key => ({ addEventListener(type, fn) { events[key] = fn; }, getAttribute: () => '' })
   };
   const stop = window.QuizExam.mount(el, { questions, passages: [withImg, noImg] });
-  assert(el.innerHTML.includes('<img class="qe-passage-img" alt="Menu &lt;A&gt;" src="images/papers/c112p1.png">'),
-    'exam page shows passage image (' + width + ')');
-  assert(el.innerHTML.includes('<a class="qe-img-link" href="images/papers/c112p1.png" target="_blank" rel="noopener">'),
-    'tapping the image opens the full picture');
+  assert(el.innerHTML.includes('<img class="qe-passage-img" alt="Menu &lt;A&gt;" src="images/papers/c112p1.png" data-zoom="images/papers/c112p1.png">'),
+    'exam page shows passage image, zoomable in page (' + width + ')');
+  assert(!el.innerHTML.includes('target="_blank"'), 'no new tab');
   checks += 1;
   assert(el.innerHTML.indexOf('qe-passage-img') < el.innerHTML.indexOf('Look at the menu.'),
     'image sits above passage text');
@@ -50,6 +49,55 @@ for (const printable of [false, true]) {
   assert.equal((el.innerHTML.match(/class="qr-passage-img"/g) || []).length, 1, 'result page shows the one passage image');
   assert(el.innerHTML.includes('src="images/papers/c112p1.png"'), 'result image src');
   assert(!el.innerHTML.includes('<A>'), 'title escaped');
+  assert(el.innerHTML.includes('data-zoom="images/papers/q1.png"'), 'result question image zoomable');
+  checks += 1;
   checks += 3;
 }
+// ---- 同頁放大：點 data-zoom 圖打開，點圖片上不關，點暗底 / × / Esc 關，背景不捲 ----
+function fakeDoc() {
+  const listeners = {};
+  const doc = {
+    body: { style: { overflow: '' }, children: [],
+      appendChild(n) { n.parentNode = this; this.children.push(n); } },
+    addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
+    removeEventListener(t, fn) { listeners[t] = (listeners[t] || []).filter(f => f !== fn); },
+    fire(t, e) { (listeners[t] || []).slice().forEach(f => f(e)); },
+    createElement() {
+      const own = {};
+      return { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
+        addEventListener(t, fn) { own[t] = fn; }, fire(t, e) { own[t](e); } };
+    }
+  };
+  doc.body.removeChild = function (n) { this.children = this.children.filter(c => c !== n); n.parentNode = null; };
+  return doc;
+}
+const V2 = require('./view-utils.js');
+const doc = fakeDoc();
+const lb = V2.setupLightbox(doc);
+assert.equal(V2.setupLightbox(doc), lb, 'installed once per document');
+let prevented = false;
+const img = { getAttribute: k => ({ 'data-zoom': 'images/papers/c112p3.png', alt: 'Chart "x"' })[k] };
+doc.fire('click', { target: img, preventDefault() { prevented = true; } });
+assert(lb.isOpen() && prevented, 'click on zoomable image opens overlay');
+const box = doc.body.children[0];
+assert.equal(box.className, 'qz-lightbox');
+assert(box.innerHTML.includes('src="images/papers/c112p3.png"') && box.innerHTML.includes('alt="Chart &quot;x&quot;"'), 'overlay shows escaped picture');
+assert.equal(doc.body.style.overflow, 'hidden', 'page behind does not scroll');
+box.fire('click', { target: { className: 'qz-lightbox-img' } });
+assert(lb.isOpen(), 'click on the picture itself keeps it open');
+box.fire('click', { target: box });
+assert(!lb.isOpen() && doc.body.children.length === 0, 'click outside the picture closes');
+assert.equal(doc.body.style.overflow, '', 'scroll restored');
+doc.fire('click', { target: img });
+doc.body.children[0].fire('click', { target: { className: 'qz-lightbox-x' } });
+assert(!lb.isOpen(), 'close button closes');
+doc.fire('click', { target: img });
+doc.fire('keydown', { key: 'Enter' });
+assert(lb.isOpen(), 'other keys ignored');
+doc.fire('keydown', { key: 'Escape' });
+assert(!lb.isOpen(), 'Esc closes');
+doc.fire('click', { target: { getAttribute: () => null } });
+assert(!lb.isOpen(), 'plain clicks do nothing');
+checks += 14;
+
 console.log('passage image PASS (' + checks + ' checks)');
