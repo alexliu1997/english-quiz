@@ -76,6 +76,14 @@ var QuizExam = (function () {
       return questions.filter(function (q) { return !isAnswered(q); }).length;
     }
 
+    var promptBox = null;
+    function dismissPrompt() {
+      if (!promptBox) return;
+      promptBox.close();
+      promptBox.remove();
+      promptBox = null;
+    }
+
     function submit(auto) {
       if (submitted) return;
       if (!auto) {
@@ -83,9 +91,29 @@ var QuizExam = (function () {
         var msg = n > 0
           ? '還有 ' + n + ' 題未作答，確定要交卷嗎？'
           : '全部題目都已作答，確定要交卷嗎？';
-        if (!window.confirm(msg)) return;
+        if (promptBox) return;
+        promptBox = document.createElement('dialog');
+        promptBox.className = 'qe-confirm';
+        promptBox.setAttribute('aria-label', msg);
+        promptBox.innerHTML = '<section><p>' + esc(msg) + '</p>' +
+          '<button type="button" class="qe-btn" autofocus>再檢查一下</button>' +
+          '<button type="button" class="qe-btn primary">確定交卷</button></section>';
+        promptBox.addEventListener('cancel', function (event) {
+          event.preventDefault();
+          dismissPrompt();
+        });
+        promptBox.addEventListener('click', function (event) {
+          if (event.target === promptBox) dismissPrompt();
+        });
+        promptBox.querySelector('button').onclick = dismissPrompt;
+        promptBox.querySelector('.primary').onclick = function () { submit(true); };
+        document.body.appendChild(promptBox);
+        promptBox.showModal();
+        return;
       }
+      dismissPrompt();
       submitted = true;
+      if (document.__quizLightbox) document.__quizLightbox.close();
       if (timerId) clearInterval(timerId);
       if (!opts.attemptId && opts.resumeKey) {
         try { localStorage.removeItem(opts.resumeKey); } catch (e) {}
@@ -102,7 +130,7 @@ var QuizExam = (function () {
     function stemHtml(q) {
       var html = '<div class="qe-stem">' + esc(q.stem);
       if (q.image) {
-        html += '<img alt="題目圖片" src="' + esc(q.image) + '" data-zoom="' + esc(q.image) + '">';
+        html += '<img alt="題目圖片" src="' + esc(q.image) + '" tabindex="0" role="button" data-zoom="' + esc(q.image) + '">';
       }
       return html + '</div>';
     }
@@ -137,7 +165,7 @@ var options = '<option value="">請選擇</option>' +
       // 點圖在同一頁放大（view-utils.js 的 setupLightbox），手機上可以看清小字
       return passage.image
         ? '<img class="qe-passage-img" alt="' + esc(passage.title) + '" src="' +
-          esc(passage.image) + '" data-zoom="' + esc(passage.image) + '">' +
+          esc(passage.image) + '" tabindex="0" role="button" data-zoom="' + esc(passage.image) + '">' +
           '<div class="qe-img-hint">點圖可放大</div>'
         : '';
     }
@@ -156,7 +184,7 @@ var options = '<option value="">請選擇</option>' +
     function render() {
       var q = questions[current];
       var passage = q && q.passageId ? passages[q.passageId] : null;
-      var wide = window.innerWidth >= 768;
+      var wide = window.innerWidth > 768;
       // Desktop: always split (passage/stem left, options right).
       // Mobile: split top/bottom only for passage questions;
       // short questions without a passage are not split.
@@ -246,7 +274,7 @@ var options = '<option value="">請選擇</option>' +
     function bind(q, vertical) {
       function showQuestion() {
         save(); render();
-        if (window.innerWidth < 768 && el.scrollIntoView) {
+        if (window.innerWidth <= 768 && el.scrollIntoView) {
           var stem = el.querySelector('.qe-stem');
           if (!stem) return;
           var rect = stem.getBoundingClientRect();
@@ -331,10 +359,11 @@ var next = el.querySelector('[data-next]');
     }
 
     var resizeTimer = null;
-    window.addEventListener('resize', function () {
+    function onResize() {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(render, 150);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
     if (remainSec !== null) {
       timerId = setInterval(function () {
@@ -352,7 +381,11 @@ var next = el.querySelector('[data-next]');
     save();
     render();
     return function () {
+      dismissPrompt();
       submitted = true;
+      if (document.__quizLightbox) document.__quizLightbox.close();
+      clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
       clearInterval(timerId);
     };
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
-<link rel="stylesheet" href="exam.css?v=zoom1">
+<link rel="stylesheet" href="exam.css?v=quiz261216">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -72,11 +72,11 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js"></script>
+<script src="view-utils.js?v=quiz261216"></script>
 <script src="api-client.js"></script>
 <script src="mock-api.js"></script>
-<script src="exam.js"></script>
-<script src="result-view.js"></script>
+<script src="exam.js?v=quiz261216"></script>
+<script src="result-view.js?v=quiz261216"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -196,7 +196,7 @@ function trend(list) {
   var exam = list[0].exam;
   var rows = list.filter(function (s) { return s.exam === exam && s.maxScore > 0; }).slice(0, 6).reverse();
   if (!rows.length) return '';
-  return '<section class="card"><h2>' + V.esc(exam) + ' · 最近 ' + rows.length +
+  return '<section class="card"><h2>' + V.esc(V.examLabel(exam)) + ' · 最近 ' + rows.length +
     ' 次得分率</h2><small class="muted">由舊到新，點選分數查看作答紀錄</small><div class="trend">' +
     rows.map(function (s) {
       var n = V.pct(s.score, s.maxScore);
@@ -261,7 +261,7 @@ function viewExam(exam) {
     var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
     if (!item) {
       document.getElementById('body').innerHTML =
-        '<div class="error">你沒有被指派這場考試：' + V.esc(exam) + '</div>';
+        '<div class="error">你沒有被指派這場考試：' + V.esc(V.examLabel(exam)) + '</div>';
       return;
     }
     var autoKey = (MOCK ? 'quizMockAutoSession:' : 'quizAutoSession:') + user().account;
@@ -709,7 +709,7 @@ function viewRecords() {
     var list = V.sortSubmissions(data.submissions);
     document.getElementById('body').innerHTML = trend(list) + '<div class="card">' +
       (list.length ? list.map(function (s) {
-        return '<div class="list-item"><div class="grow"><strong>' + V.esc(s.exam) +
+        return '<div class="list-item"><div class="grow"><strong>' + V.esc(V.examLabel(s.exam)) +
           '</strong> ' + V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + ' 分' +
           '<div class="muted">' + V.fmtDate(s.submittedAt) + '・' +
           (s.mode === 'paper' ? '成卷' : '電腦命題') + '・' +
@@ -771,5 +771,3 @@ render();
 </script>
 </body>
 </html>
-
-

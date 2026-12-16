@@ -158,9 +158,15 @@ var QuizView = (function () {
     if (doc.__quizLightbox) return doc.__quizLightbox;
     var box = null;
     var bodyOverflow = '';
-    function onKey(e) { if (e && (e.key === 'Escape' || e.key === 'Esc')) close(); }
+    function onKey(e) {
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        e.preventDefault();
+        close();
+      }
+    }
     function close() {
       if (!box) return;
+      if (box.close) box.close();
       if (box.parentNode) box.parentNode.removeChild(box);
       box = null;
       doc.removeEventListener('keydown', onKey);
@@ -168,18 +174,23 @@ var QuizView = (function () {
     }
     function open(src, alt) {
       close();
-      box = doc.createElement('div');
+      box = doc.createElement('dialog');
       box.className = 'qz-lightbox';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', alt || '放大圖片');
       box.innerHTML = '<img class="qz-lightbox-img" src="' + esc(src) + '" alt="' + esc(alt || '') +
         '"><button type="button" class="qz-lightbox-x" aria-label="關閉">×</button>';
+      box.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        close();
+      });
       var opened = box;
       box.addEventListener('click', function (e) {
         var t = e && e.target;
         var isImg = t && t !== opened && t.className === 'qz-lightbox-img';
-        if (!isImg) close();
+        if (!isImg) return close();
+        opened.classList.toggle('original');
       });
       doc.addEventListener('keydown', onKey);
       if (doc.body && doc.body.style) {
@@ -187,7 +198,14 @@ var QuizView = (function () {
         doc.body.style.overflow = 'hidden'; // 背景不跟著捲
       }
       doc.body.appendChild(box);
+      if (box.showModal) box.showModal();
     }
+    doc.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('img[data-zoom]')) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
     doc.addEventListener('click', function (e) {
       var t = e && e.target;
       var src = t && t.getAttribute ? t.getAttribute('data-zoom') : '';
