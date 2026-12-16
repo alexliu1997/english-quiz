@@ -49,6 +49,42 @@ tick();
 assert(modal.removed);
 assert.equal(sent,1);
 cleanup();
+for (const mode of ['no showModal', 'no close', 'showModal throws']) {
+  doc.createElement = () => {
+    const box = element();
+    if (mode === 'no showModal') delete box.showModal;
+    if (mode === 'no close') delete box.close;
+    if (mode === 'showModal throws') box.showModal = () => { throw new Error(mode); };
+    return box;
+  };
+  let deliveries = 0;
+  let accept = false;
+  win.confirm = message => {
+    assert.match(message, /1 題未作答/);
+    return accept;
+  };
+  const mount = () => win.QuizExam.mount(root, {
+    timer: {enabled:true, minutes:1/60},
+    questions: [{type:'single', id:'x', options:['a']}],
+    onSubmit() { deliveries++; }
+  });
+  let stop = mount();
+  root['[data-submit]'].click();
+  assert.equal(deliveries, 0);
+  if (mode === 'showModal throws') assert(modal.removed);
+  accept = true;
+  root['[data-submit]'].click();
+  tick();
+  assert.equal(deliveries, 1);
+  stop();
+  accept = false;
+  stop = mount();
+  root['[data-submit]'].click();
+  tick();
+  assert.equal(deliveries, 2);
+  stop();
+}
+doc.createElement = element;
 const light=V.setupLightbox(doc);
 const img={matches:()=>true,click(){doc.click({target:this});},getAttribute:()=> 'image.png'};
 doc.keydown({target:img,key:'Enter',preventDefault(){}});

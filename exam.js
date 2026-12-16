@@ -79,7 +79,7 @@ var QuizExam = (function () {
     var promptBox = null;
     function dismissPrompt() {
       if (!promptBox) return;
-      promptBox.close();
+      if (typeof promptBox.close === 'function') promptBox.close();
       promptBox.remove();
       promptBox = null;
     }
@@ -92,7 +92,12 @@ var QuizExam = (function () {
           ? '還有 ' + n + ' 題未作答，確定要交卷嗎？'
           : '全部題目都已作答，確定要交卷嗎？';
         if (promptBox) return;
-        promptBox = document.createElement('dialog');
+        var dialog = document.createElement('dialog');
+        if (typeof dialog.showModal !== 'function' || typeof dialog.close !== 'function') {
+          if (window.confirm(msg)) submit(true);
+          return;
+        }
+        promptBox = dialog;
         promptBox.className = 'qe-confirm';
         promptBox.setAttribute('aria-label', msg);
         promptBox.innerHTML = '<section><p>' + esc(msg) + '</p>' +
@@ -108,12 +113,17 @@ var QuizExam = (function () {
         promptBox.querySelector('button').onclick = dismissPrompt;
         promptBox.querySelector('.primary').onclick = function () { submit(true); };
         document.body.appendChild(promptBox);
-        promptBox.showModal();
+        try {
+          promptBox.showModal();
+        } catch (error) {
+          dismissPrompt();
+          if (window.confirm(msg)) submit(true);
+        }
         return;
       }
       dismissPrompt();
       submitted = true;
-      if (document.__quizLightbox) document.__quizLightbox.close();
+      if (typeof document !== 'undefined' && document.__quizLightbox) document.__quizLightbox.close();
       if (timerId) clearInterval(timerId);
       if (!opts.attemptId && opts.resumeKey) {
         try { localStorage.removeItem(opts.resumeKey); } catch (e) {}
@@ -383,7 +393,7 @@ var next = el.querySelector('[data-next]');
     return function () {
       dismissPrompt();
       submitted = true;
-      if (document.__quizLightbox) document.__quizLightbox.close();
+      if (typeof document !== 'undefined' && document.__quizLightbox) document.__quizLightbox.close();
       clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       clearInterval(timerId);
