@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
-<link rel="stylesheet" href="exam.css?v=quiz261216c">
+<link rel="stylesheet" href="exam.css?v=quiz261216d">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -72,11 +72,11 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261216c"></script>
+<script src="view-utils.js?v=quiz261216d"></script>
 <script src="api-client.js"></script>
 <script src="mock-api.js"></script>
-<script src="exam.js?v=quiz261216c"></script>
-<script src="result-view.js?v=quiz261216c"></script>
+<script src="exam.js?v=quiz261216d"></script>
+<script src="result-view.js?v=quiz261216d"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -243,8 +243,8 @@ function viewHome() {
 // ---------- 考試頁：成卷 + 電腦命題 ----------
 // 成卷練習上方的說明（依考試）。卷子名稱只寫年度和考試；
 // 某份卷子計分和這裡不同時，才在那份卷子名稱另外註明。
-// 成卷分兩組，依卷子分頁的 category 欄（空白時看名稱有沒有「考古題」）。
-var PAPER_GROUPS = ['考古題', '模擬題'];
+// 成卷分三組，依卷子分頁的 category 欄（空白時看名稱有沒有「考古題」）。
+var PAPER_GROUPS = ['考古題', '模擬題', '學校考卷'];
 var PAPER_NOTICE = {
   '學測': '學測考古題只收選擇題 1–46 題，滿分 62 分，不含混合題、翻譯與作文。',
   '會考': '會考考古題只收閱讀 1–43 題，每題 1 分，滿分 43 分，不含聽力。'

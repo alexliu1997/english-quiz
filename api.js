@@ -153,7 +153,7 @@ function normalizePaper(row) {
     title: row.title === undefined || row.title === null ? '' : String(row.title),
     questionIds: (Array.isArray(ids) ? ids : []).map(String),
     timeLimitMin: toNumber(row.timeLimitMin, 0),
-    // 類別欄（考古題 / 模擬題）。舊試算表沒有這欄就是空字串，前端再依名稱判斷。
+    // 類別欄（考古題 / 模擬題 / 學校考卷）。舊試算表沒有這欄就是空字串，前端再依名稱判斷。
     category: row.category === undefined || row.category === null ? '' : String(row.category).trim()
   };
 }
@@ -322,7 +322,77 @@ function actionListExams(req, db, deps, user) {
   };
 }
 
+function actionReviewPaper(req, db, deps, user) {
+  requireTeacher(user);
+  var save = req.action === 'saveSchoolAnswers';
+  var account = req.account || '';
+  var student = account && findAccount(db, account);
+  if ((save || account) && (!student || student.role === 'teacher')) fail('請選擇學生');
+  var data = readPaper(req, db, user);
+  var paper = data.paper;
+  var questions = data.questions;
+  var row, latest;
+  var key = JSON.stringify([paper.id, account]);
+  if (student) {
+    row = db.rows('學校答案').find(function (item) { return item.id === key; });
+    latest = loadSubmissions(db).find(function (s) {
+      return s.account === account && s.mode === 'paper' && s.paperId === paper.id && s.exam === paper.exam;
+    });
+  }
+  var answers = row ? parseJson(row.answers, null) : {};
+  if (save) {
+    if (!isPlainObject(req.answers)) fail('答案格式錯誤');
+    if ((req.revision || '') !== (row ? row.revision : '')) fail('答案已更新，請重新載入後再編輯');
+    answers = {};
+    var remaining = Object.keys(req.answers).length;
+    questions.forEach(function (q) {
+      if (!Object.prototype.hasOwnProperty.call(req.answers, q.id)) return;
+      remaining--;
+      var a = req.answers[q.id];
+      if (a === null || a === '') return;
+      function valid(index) {
+        return Number.isInteger(index) && index >= 0 && index < q.options.length;
+      }
+      if (q.type === 'single' && !valid(a) ||
+          q.type === 'fill' && typeof a !== 'string' ||
+          q.type === 'match' && (!Array.isArray(a) || a.length !== q.items.length ||
+            !a.every(function (v) { return v === null || valid(v); }))) fail('答案格式錯誤：' + q.id);
+      answers[q.id] = a;
+    });
+    if (remaining) fail('答案包含卷外題目');
+  }
+  if (!isPlainObject(answers)) fail('學校答案無法讀取');
+  var grade = resolveGradeExam(deps);
+  function mark(values) {
+    var results = grade(questions, values).results;
+    return {
+      answers: values, results: results,
+      correctCount: results.filter(function (r) { return r.correct; }).length
+    };
+  }
+  data.school = mark(answers);
+  data.online = latest ? mark(latest.answers) : null;
+  if (latest) data.online.submittedAt = latest.submittedAt;
+  data.revision = row ? row.revision : '';
+  if (save) {
+    data.revision = deps.uuid();
+    var patch = { answers: JSON.stringify(answers), revision: data.revision };
+    if (row) {
+      if (!db.update('學校答案', 'id', key, patch)) fail('儲存失敗，請重新載入');
+    } else {
+      db.append('學校答案', Object.assign({ id: key, paperId: paper.id, account: account }, patch));
+    }
+  }
+  return data;
+}
+
 function actionGetPaper(req, db, deps, user) {
+  var data = readPaper(req, db, user);
+  data.questions = data.questions.map(stripQuestion);
+  return data;
+}
+
+function readPaper(req, db, user) {
   var paperId = req.paperId === undefined || req.paperId === null ? '' : String(req.paperId);
   var paper = null;
   loadPapers(db).forEach(function (p) { if (!paper && p.id === paperId) paper = p; });
@@ -338,9 +408,9 @@ function actionGetPaper(req, db, deps, user) {
     ok: true,
     paper: {
       id: paper.id, exam: paper.exam, title: paper.title,
-      questionIds: paper.questionIds, timeLimitMin: paper.timeLimitMin
+      questionIds: paper.questionIds, timeLimitMin: paper.timeLimitMin, category: paper.category
     },
-    questions: questions.map(stripQuestion),
+    questions: questions,
     passages: collectPassages(db, questions)
   };
 }
@@ -707,6 +777,8 @@ function handle(req, db, deps) {
     var user = requireAuth(req, db, deps);
     switch (req.action) {
       case 'listExams': return actionListExams(req, db, deps, user);
+      case 'reviewPaper':
+      case 'saveSchoolAnswers': return actionReviewPaper(req, db, deps, user);
       case 'getPaper': return actionGetPaper(req, db, deps, user);
       case 'compose': return actionCompose(req, db, deps, user);
       case 'submit': return actionSubmit(req, db, deps, user);

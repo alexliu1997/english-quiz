@@ -225,7 +225,39 @@ var QuizMock = (function () {
     return { score: score, maxScore: maxScore, bySkill: bySkill, results: results };
   }
 
+  function review(p, user, writing) {
+    requireTeacher(user);
+    var data = load();
+    var paper = data.papers.find(function (item) { return item.id === p.paperId; });
+    if (!paper) fail('找不到卷子');
+    var student = p.account && findAccount(p.account);
+    if ((writing || p.account) && (!student || student.role === 'teacher')) fail('請選擇學生');
+    var questions = questionsByIds(paper.questionIds);
+    var key = JSON.stringify([paper.id, p.account]);
+    if (!data.school) data.school = {};
+    var row = data.school[key] || {answers:{}, revision:''};
+    if (writing) {
+      if (row.revision !== (p.revision || '')) fail('答案已更新');
+      row = data.school[key] = {answers:clone(p.answers), revision:nextId('revision-')};
+      save();
+    }
+    var latest = data.submissions.slice().reverse().find(function (s) {
+      return s.account === p.account && s.mode === 'paper' && s.paperId === paper.id;
+    });
+    function mark(answers) {
+      var results = grade(questions, answers).results;
+      return { answers:answers, results:results,
+        correctCount:results.filter(function (r) { return r.correct; }).length };
+    }
+    var online = latest ? mark(latest.answers) : null;
+    if (online) online.submittedAt = latest.submittedAt;
+    return clone({paper:paper, questions:questions, passages:passagesFor(questions),
+      school:mark(row.answers), online:online, revision:row.revision});
+  }
+
   var actions = {
+    reviewPaper: function (p, user) { return review(p, user, false); },
+    saveSchoolAnswers: function (p, user) { return review(p, user, true); },
     register: function (p) {
       if (!/^[a-z0-9_]{3,20}$/.test(p.account || '')) fail('帳號需為 3–20 字小寫英數或底線');
       if (!p.password || p.password.length < 6) fail('密碼至少 6 字');

@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>老師頁</title>
-<link rel="stylesheet" href="exam.css?v=quiz261216c">
+<link rel="stylesheet" href="exam.css?v=quiz261216d">
+<style>
+.review-tools label,.school-editor label{display:block;margin:10px 0}
+.review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:#fffefa;color:#203451;border:1px solid #938879;border-radius:8px}
+#steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261216c"></script>
+<script src="view-utils.js?v=quiz261216d"></script>
 <script src="api-client.js"></script>
-<script src="mock-api.js"></script>
-<script src="result-view.js?v=quiz261216c"></script>
+<script src="mock-api.js?v=quiz261216d"></script>
+<script src="result-view.js?v=quiz261216d"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -49,6 +54,7 @@ function head(title, nav) {
       ? '<nav class="app-nav">' +
         '<a href="#students" class="' + (nav === 'students' ? 'on' : '') + '">學生列表</a>' +
         '<a href="#records" class="' + (nav === 'records' ? 'on' : '') + '">作答紀錄</a>' +
+        '<a href="#review" class="' + (nav === 'review' ? 'on' : '') + '">檢討模式</a>' +
         '</nav>' : '');
 }
 function bindHead() {
@@ -101,7 +107,7 @@ function categoryReport(exams) {
       var c = String(paper.category || '').trim();
       var label = exam.exam + '／' + (paper.title || paper.id);
       if (paper.category === undefined) warnings.push(label + '：未收到分類欄位');
-      else if (c && c !== '考古題' && c !== '模擬題') warnings.push(label + '：「' + c + '」目前會歸為模擬題，請確認試算表分類');
+      else if (c && c !== '考古題' && c !== '模擬題' && c !== '學校考卷') warnings.push(label + '：「' + c + '」目前會歸為模擬題，請確認試算表分類');
     });
   });
   return '已檢查 ' + count + ' 份試卷，' + (warnings.length ? warnings.join('；') : '未發現異常分類') + '。空白分類依卷名判定。';
@@ -232,6 +238,157 @@ function viewRecord(id) {
 }
 
 // ---------- 路由 ----------
+function viewReview() {
+  app.innerHTML = head('檢討模式', 'review') +
+    '<div class="card review-tools"><label>試卷 <select id="paper"></select></label>' +
+    '<label>學生 <select id="student"><option value="">只看正解與詳解</option></select></label>' +
+    '<label>答案來源 <select id="source"><option>學校答案</option><option disabled>網站重做答案</option></select></label>' +
+    '<button class="btn primary" id="saveSchool" disabled>儲存學校答案</button>' +
+    '<p role="status" id="feedback">載入中…</p></div>' +
+    '<div id="steps"></div><div id="reviewBody"></div>';
+  bindHead();
+  var paper = document.getElementById('paper');
+  var student = document.getElementById('student');
+  var source = document.getElementById('source');
+  var save = document.getElementById('saveSchool');
+  var feedback = document.getElementById('feedback');
+  var steps = document.getElementById('steps');
+  var body = document.getElementById('reviewBody');
+  var data, draft, dirty = false, pos = 0;
+  function busy(value) {
+    paper.disabled = student.disabled = value;
+    source.disabled = value || !student.value || !data || !data.online;
+    save.disabled = value || !student.value || !dirty || source.selectedIndex === 1;
+    body.inert = steps.inert = value;
+    [body, steps].forEach(function (panel) {
+      panel.querySelectorAll('input, select, button').forEach(function (control) {
+        if (value) {
+          control.dataset.wasDisabled = String(control.disabled);
+          control.disabled = true;
+        } else if (control.dataset.wasDisabled !== undefined) {
+          control.disabled = control.dataset.wasDisabled === 'true';
+          delete control.dataset.wasDisabled;
+        }
+      });
+    });
+  }
+  function status() {
+    var record = source.selectedIndex ? data.online : data.school;
+    feedback.textContent = !student.value ? '選擇學生即可登錄學校答案。' :
+      !source.selectedIndex && dirty ? '尚未儲存，儲存後更新對錯。' :
+      '答對 ' + record.correctCount + ' / ' + data.questions.length + ' 題' +
+      (source.selectedIndex ? ' · 最近一次重做 ' + V.fmtDate(record.submittedAt) :
+        data.revision ? ' · 已儲存' : ' · 尚未登錄');
+  }
+  function draw() {
+    var online = source.selectedIndex === 1;
+    var record = online ? data.online : data.school;
+    var q = data.questions[pos];
+    status();
+    busy(false);
+    if (!q) { body.textContent = '這份卷子沒有題目。'; return; }
+    steps.innerHTML = '<button class="btn" id="prev">上一題</button> ' +
+      '<select aria-label="跳題">' + data.questions.map(function (question, i) {
+        var mark = record.results[i].correct ? ' ✓' : ' ✗';
+        return '<option value="' + i + '">第 ' + (i+1) + ' 題' +
+          (student.value && (online || !dirty) ? mark : '') + '</option>';
+      }).join('') + '</select> <button class="btn" id="next">下一題</button>';
+    var jump = steps.querySelector('select');
+    jump.selectedIndex = pos;
+    jump.onchange = function () { pos = jump.selectedIndex; draw(); };
+    var prev = steps.querySelector('#prev'), next = steps.querySelector('#next');
+    prev.disabled = pos === 0;
+    next.disabled = pos === data.questions.length - 1;
+    prev.onclick = function () { pos--; draw(); };
+    next.onclick = function () { pos++; draw(); };
+    QuizResult.render(body, {
+      questions: [q], passages: data.passages, results: [record.results[pos]]
+    }, { review: true, number: pos + 1, showAnswer: student.value && (online || !dirty) });
+    if (!student.value || online) return;
+    var editor = body.querySelector('.school-editor');
+    var values = q.type === 'match' ? q.items : ['學校答案'];
+    values.forEach(function (label, i) {
+      var field = document.createElement('label');
+      field.textContent = label + ' ';
+      var input = document.createElement(q.type === 'fill' ? 'input' : 'select');
+      if (q.type !== 'fill') {
+        input.add(new Option('未作答', ''));
+        q.options.forEach(function (option, index) { input.add(new Option(option, index)); });
+      }
+      var previous = draft[q.id];
+      if (q.type === 'match') previous = (previous || [])[i];
+      input.value = previous == null ? '' : previous;
+      input.oninput = function () {
+        var value = input.value;
+        if (q.type === 'match') {
+          var parts = draft[q.id] || q.items.map(function () { return null; });
+          parts[i] = value === '' ? null : Number(value);
+          draft[q.id] = parts;
+        } else if (value === '') delete draft[q.id];
+        else draft[q.id] = q.type === 'fill' ? value : Number(value);
+        if (!dirty) {
+          body.querySelector('.review-mark').textContent = '';
+          body.querySelector('.review-given').textContent = '';
+          Array.from(jump.options).forEach(function (opt) { opt.text = opt.text.replace(/ [✓✗]$/, ''); });
+        }
+        dirty = true;
+        save.disabled = false;
+        status();
+      };
+      field.appendChild(input);
+      editor.appendChild(field);
+    });
+  }
+  function request(saving) {
+    var params = {paperId:paper.value, account:student.value};
+    if (saving) {
+      params.answers = draft;
+      params.revision = data.revision;
+    } else {
+      pos = 0;
+      dirty = false;
+      source.selectedIndex = 0;
+      steps.textContent = body.textContent = '';
+    }
+    busy(true);
+    feedback.textContent = saving ? '儲存中…' : '載入中…';
+    API.call(saving ? 'saveSchoolAnswers' : 'reviewPaper', params).then(function (response) {
+      if (!body.isConnected) return;
+      data = response;
+      data.selectedAccount = params.account;
+      draft = data.school.answers;
+      dirty = false;
+      source.options[1].disabled = !data.online;
+      draw();
+    }).catch(function (e) {
+      if (!saving) data = null;
+      busy(false);
+      showError(feedback, e);
+    });
+  }
+  function choose() {
+    if (dirty && !window.confirm('放棄尚未儲存的學校答案？')) {
+      paper.value = data.paper.id;
+      student.value = data.selectedAccount;
+      return;
+    }
+    request(false);
+  }
+  paper.onchange = student.onchange = choose;
+  source.onchange = draw;
+  save.onclick = function () { request(true); };
+  busy(true);
+  Promise.all([API.call('listExams'), API.call('listStudents')]).then(function (responses) {
+    if (!body.isConnected) return;
+    responses[0].exams.forEach(function (exam) {
+      exam.papers.forEach(function (p) { paper.add(new Option(V.examLabel(exam.exam) + ' · ' + p.title, p.id)); });
+    });
+    responses[1].students.forEach(function (s) { student.add(new Option(s.name + '（' + s.account + '）', s.account)); });
+    if (paper.length) request(false);
+    else feedback.textContent = '尚無試卷。';
+  }).catch(function (e) { showError(feedback, e); });
+}
+
 function render() {
   var hash = location.hash || '#students';
   var u = user();
@@ -243,6 +400,7 @@ function render() {
     return;
   }
   if (hash === '#students' || hash === '#login' || hash === '#') viewStudents();
+  else if (hash === '#review') viewReview();
   else if (hash === '#records') viewRecords('');
   else if (hash.indexOf('#records/') === 0) viewRecords(decodeURIComponent(hash.slice(9)));
   else if (hash.indexOf('#record/') === 0) viewRecord(decodeURIComponent(hash.slice(8)));

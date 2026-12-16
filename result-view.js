@@ -118,7 +118,7 @@ var QuizResult = (function () {
               g.notes.map(function (n) { return '<div>' + V.esc(n) + '</div>'; }).join('') +
               '</aside>'
             : '');
-        passageHtml = opts.printable
+        passageHtml = opts.printable || opts.review
           ? inner
           : '<details><summary>文章：' + V.esc(passage.title) + '</summary>' +
             inner + '</details>';
@@ -126,16 +126,21 @@ var QuizResult = (function () {
       var given = result.given !== undefined ? result.given : s.answers[result.id];
       var expected = result.expected !== undefined ? result.expected : result.answer;
       return '<div class="qr-q">' +
+        (opts.review ? '<div class="row"><strong>第 ' + opts.number + ' 題</strong>' +
+          '<span class="review-mark">' + (opts.showAnswer ? badge(result) : '') + '</span></div>' :
         '<div class="row"><strong>第 ' + (i + 1) + ' 題</strong>' + badge(result) +
 '<span class="muted">' + V.fmtScore(result.earned) + ' / ' +
           V.fmtScore(result.max) + ' 分' +
-          (q.skill ? '・' + V.esc(q.skill) : '') + '</span></div>' +
+          (q.skill ? '・' + V.esc(q.skill) : '') + '</span></div>') +
         passageHtml +
         '<div class="stem">' + V.esc(q.stem || '') +
           (q.image ? '<img alt="題目圖片" src="' + V.esc(q.image) + '" tabindex="0" role="button" data-zoom="' +
             V.esc(q.image) + '">' : '') + '</div>' +
-        '<div class="qr-ans"><span class="label">你的答案</span></div>' +
-        linesHtml(q, given, expected) +
+        (opts.review ? '<div class="review-options">' + (q.options || []).map(function (option) {
+          return '<p>' + V.esc(option) + '</p>';
+        }).join('') + '</div><div class="school-editor"></div><div class="review-given">' +
+          (opts.showAnswer ? '學生答案' + linesHtml(q, given, expected) : '') + '</div>' :
+          '<div class="qr-ans"><span class="label">你的答案</span></div>' + linesHtml(q, given, expected)) +
         '<div class="qr-ans"><span class="label">正確答案</span></div>' +
         linesHtml(q, expected, undefined) +
         (result.explanation || q.explanation
@@ -144,7 +149,7 @@ var QuizResult = (function () {
         '</div>';
     }).join('');
 
-    el.innerHTML = '<div class="qr">' + head + body + '</div>';
+    el.innerHTML = '<div class="qr">' + (opts.review ? '' : head) + body + '</div>';
   }
 
   return { render: render };

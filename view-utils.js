@@ -139,6 +139,7 @@ var QuizView = (function () {
   // 欄位空白（或還沒加這欄）時看名稱，有「考古題」三個字就算考古題。
   function paperCategory(paper) {
     var c = paper && paper.category ? String(paper.category).trim() : '';
+    if (c === '學校考卷') return c;
     if (c) return c === '考古題' ? '考古題' : '模擬題';
     return paper && /考古題/.test(String(paper.title || '')) ? '考古題' : '模擬題';
   }
