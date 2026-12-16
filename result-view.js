@@ -111,7 +111,8 @@ var QuizResult = (function () {
         var inner = '<div class="passage"><strong>' + V.esc(passage.title) +
           '</strong>' + (passage.image
             ? '<img class="qr-passage-img" alt="' + V.esc(passage.title) + '" src="' +
-              V.esc(passage.image) + '" data-zoom="' + V.esc(passage.image) + '">'
+              V.esc(passage.image) + '" tabindex="0" role="button" data-zoom="' + V.esc(passage.image) + '">' +
+              (opts.printable ? '' : '<span class="qe-img-hint">點圖可放大</span>')
             : '\n') + V.esc(g.body) + '</div>' + (g.notes.length
             ? '<aside class="qe-gloss" aria-label="註"><div class="qe-gloss-h">註</div>' +
               g.notes.map(function (n) { return '<div>' + V.esc(n) + '</div>'; }).join('') +
@@ -131,7 +132,7 @@ var QuizResult = (function () {
           (q.skill ? '・' + V.esc(q.skill) : '') + '</span></div>' +
         passageHtml +
         '<div class="stem">' + V.esc(q.stem || '') +
-          (q.image ? '<img alt="題目圖片" src="' + V.esc(q.image) + '" data-zoom="' +
+          (q.image ? '<img alt="題目圖片" src="' + V.esc(q.image) + '" tabindex="0" role="button" data-zoom="' +
             V.esc(q.image) + '">' : '') + '</div>' +
         '<div class="qr-ans"><span class="label">你的答案</span></div>' +
         linesHtml(q, given, expected) +

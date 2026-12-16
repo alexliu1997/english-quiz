@@ -47,6 +47,7 @@ with sync_playwright() as pw:
           };
         }""", case)
         page.eval_on_selector('[data-submit]', 'b=>{b.click();b.click()}')
+        page.click(".qe-confirm .primary")
         page.wait_for_selector('#retrySubmit')
         assert page.evaluate('ids.length') == 1
         assert page.locator('[data-submit]').count() == 0

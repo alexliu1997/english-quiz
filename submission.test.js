@@ -62,11 +62,13 @@ async function flow(kind) {
     }
   };
   const ctx = vm.createContext({
-    document: { getElementById: node }, location: {search:'?mock=1', hash:'#take',
+    document: { getElementById: node, body: {appendChild() {}},
+      createElement: () => ({setAttribute() {}, addEventListener() {}, querySelector: node,
+        showModal() {}, close() {}, remove() {}}) }, location: {search:'?mock=1', hash:'#take',
       replace(hash) { this.hash = hash; } },
     crypto: require('crypto'), localStorage: store, sessionStorage: store,
     QuizMock: API, QuizView: {esc: String}, QuizResult: {render(el,data){el.score=data.score;}},
-    confirm: () => true, URLSearchParams, clearInterval, setInterval,
+    removeEventListener() {}, URLSearchParams, clearTimeout, clearInterval, setInterval,
     addEventListener: (n, fn) => {events[n] = fn;}
   });
   ctx.window = ctx;
@@ -82,6 +84,12 @@ async function flow(kind) {
   if (kind === 'storage') assert.match(nodes.takeMsg.textContent, /無法在本機備份/);
   const click = node('[data-submit]').click;
   click(); click();
+  assert.equal(requests.length, 0);
+  node('button').onclick();
+  assert.equal(requests.length, 0);
+  click();
+  node('.primary').onclick();
+  click();
   await tick();
   assert.equal(requests.length, 1);
   assert.match(requests[0], /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);

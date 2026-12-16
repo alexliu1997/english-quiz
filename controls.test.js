@@ -1,0 +1,65 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const V = require('./view-utils');
+global.QuizView = V;
+const result = require('./result-view');
+for (const page of ['index.html','teacher.html']) {
+  const source = fs.readFileSync(page,'utf8');
+  for (const file of ['view-utils.js','result-view.js','exam.css',...(page==='index.html'?['exam.js']:[])]) {
+    assert(source.includes(file+'?v='));
+  }
+  if (page==='index.html') {
+    assert.equal(source.split('V.esc(V.examLabel(exam))').length-1,2);
+    assert(source.includes('V.esc(V.examLabel(s.exam))'));
+  }
+}
+const el = {};
+result.render(el, {passages:[{id:'p',title:'a',text:'abc',image:'p.png'}],
+  questions:[{id:'x',passageId:'p'}],results:[{id:'x',earned:0,max:1}]});
+assert(el.innerHTML.includes('點圖可放大'));
+assert(el.innerHTML.includes('tabindex="0"'));
+function element() {
+  return {style:{}, setAttribute(){}, addEventListener(k,f){this[k]=f;},
+    removeEventListener(k){delete this[k];}, showModal(){this.open=true;},
+    close(){this.open=false;},remove(){this.removed=true;},
+    querySelector(k){return this[k] ||= {};},querySelectorAll(){return [];}};
+}
+let modal, tick, sent=0;
+const doc = element();
+doc.body = {style:{}, appendChild(box){modal=box;box.parentNode=this;},removeChild(box){box.remove();}};
+doc.createElement = element;
+const win = element();
+win.innerWidth=390;
+const context = {window:win,document:doc,setInterval(fn){tick=fn;return 1;},clearInterval(){},clearTimeout(){}};
+vm.runInNewContext(fs.readFileSync('exam.js','utf8'),context);
+const root=element();
+root.querySelector = k => k === "[data-submit]" ? (root[k] ||= element()) : null;
+const cleanup=win.QuizExam.mount(root,{timer:{enabled:true,minutes:1/60},questions:[{type:'single',id:'x',options:['a']}],onSubmit(){sent++;}});
+for(const cancel of [()=>modal.cancel({preventDefault(){}}),()=>modal.click({target:modal}),()=>modal.button.onclick()]){
+  root['[data-submit]'].click();
+  assert(modal.open);
+  cancel();
+  assert(modal.removed);
+  assert.equal(sent,0);
+}
+root['[data-submit]'].click();
+tick();
+assert(modal.removed);
+assert.equal(sent,1);
+cleanup();
+const light=V.setupLightbox(doc);
+const img={matches:()=>true,click(){doc.click({target:this});},getAttribute:()=> 'image.png'};
+doc.keydown({target:img,key:'Enter',preventDefault(){}});
+assert(light.isOpen());
+let zoom=false;
+modal.classList={toggle(k){assert.equal(k,'original');zoom=!zoom;}};
+const event={target:{className:'qz-lightbox-img'}};
+modal.click(event);
+assert(zoom);
+modal.click(event);
+assert(!zoom);
+doc.keydown({key:'Escape',preventDefault(){}});
+assert(!light.isOpen());
+console.log('Controls PASS');
