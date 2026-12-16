@@ -154,8 +154,31 @@ function normalizePaper(row) {
     questionIds: (Array.isArray(ids) ? ids : []).map(String),
     timeLimitMin: toNumber(row.timeLimitMin, 0),
     // 類別欄（考古題 / 模擬題 / 學校考卷）。舊試算表沒有這欄就是空字串，前端再依名稱判斷。
-    category: row.category === undefined || row.category === null ? '' : String(row.category).trim()
+    category: row.category === undefined || row.category === null ? '' : String(row.category).trim(),
+    // students 欄：填了帳號（逗號、頓號或空白分隔）就只有這些學生看得到這份卷子，
+    // 考試層級的指派（包含 *）對這份卷子不算數。空白 = 照舊，指派到考試的學生都看得到。
+    students: row.students === undefined || row.students === null ? []
+      : String(row.students).split(/[\s,，、;；]+/).filter(function (a) { return a !== ''; })
   };
+}
+
+function canSeePaper(user, paper) {
+  if (user.role === 'teacher') return true;
+  if (!paper.students.length) return true;
+  return paper.students.indexOf(user.account) !== -1;
+}
+
+// 只開放給特定學生的卷子裡、這位學生看不到的題目 id。
+// 同一題若也在他看得到的卷子裡，就不算隱藏。
+function hiddenQuestionIds(db, user) {
+  if (user.role === 'teacher') return [];
+  var hidden = {};
+  var shown = {};
+  loadPapers(db).forEach(function (p) {
+    var target = canSeePaper(user, p) ? shown : hidden;
+    p.questionIds.forEach(function (id) { target[id] = true; });
+  });
+  return Object.keys(hidden).filter(function (id) { return !shown[id]; });
 }
 
 function loadPapers(db) {
@@ -308,7 +331,7 @@ function actionListExams(req, db, deps, user) {
         exam: exam,
         skills: skillsFor(loadQuestions(db, exam).list),
         papers: papers
-          .filter(function (p) { return p.exam === exam; })
+          .filter(function (p) { return p.exam === exam && canSeePaper(user, p); })
           .map(function (p) {
             return {
               id: p.id, title: p.title,
@@ -398,6 +421,7 @@ function readPaper(req, db, user) {
   loadPapers(db).forEach(function (p) { if (!paper && p.id === paperId) paper = p; });
   if (!paper) fail('找不到卷子');
   requireExamAccess(db, user, paper.exam);
+  if (!canSeePaper(user, paper)) fail('找不到卷子');
   var loaded = loadQuestions(db, paper.exam);
   var questions = paper.questionIds.map(function (id) {
     var q = loaded.byId[id];
@@ -463,9 +487,9 @@ if (opts[key] !== undefined && !Array.isArray(opts[key])) {
     fail('opts.keepSubmissionIds 需為陣列');
   }
   var excludeDone = opts.excludeDone === true;
-  var excludeIds = excludeDone
+  var excludeIds = (excludeDone
     ? doneQuestionIds(db, user.account, opts.keepSubmissionIds || [], opts.retryWrong === true)
-    : [];
+    : []).concat(hiddenQuestionIds(db, user));
   var loaded = loadQuestions(db, exam);
   var composed = resolveComposeExam(deps)(loaded.list, {
     excludeIds: excludeIds,
@@ -526,6 +550,7 @@ function actionSubmit(req, db, deps, user) {
     loadPapers(db).forEach(function (p) { if (!paper && p.id === paperId) paper = p; });
     if (!paper) fail('找不到卷子');
     requireExamAccess(db, user, paper.exam);
+    if (!canSeePaper(user, paper)) fail('找不到卷子');
     exam = paper.exam;
     var loaded = loadQuestions(db, paper.exam);
     questions = paper.questionIds.map(function (id) {
@@ -544,9 +569,10 @@ function actionSubmit(req, db, deps, user) {
       if (!seen[key]) { seen[key] = true; ids.push(key); }
     });
     var byId = loadAllQuestions(db);
+    var hiddenIds = hiddenQuestionIds(db, user);
     questions = ids.map(function (id) {
       var q = byId[id];
-      if (!q) fail('題目不存在：' + id);
+      if (!q || hiddenIds.indexOf(id) !== -1) fail('題目不存在：' + id);
       return q;
     });
     // 每一題都要屬於有權限的考試；有帶 exam 時還要與題目一致。
