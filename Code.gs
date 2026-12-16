@@ -172,7 +172,7 @@ function setupSheets() {
     '學校答案': ['id', 'paperId', 'account', 'answers', 'revision'],
     '指派': ['account', 'exam'],
     '文章': ['id', 'title', 'text', 'image'],
-    '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin', 'category', 'students'],
+    '卷子': ['id', 'exam', 'title', 'questionIds', 'timeLimitMin', 'category', 'students', 'uploadedAt'],
     '作答紀錄': ['id', 'account', 'mode', 'exam', 'paperId', 'questionIds', 'answers',
       'score', 'maxScore', 'result', 'submittedAt', 'attemptId']
   };

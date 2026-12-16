@@ -294,7 +294,9 @@ var QuizMock = (function () {
                   id: paper.id, title: paper.title,
                   questionCount: paper.questionIds.length,
                   timeLimitMin: paper.timeLimitMin,
-                  category: paper.category || ''
+                  category: paper.category || '',
+                  students: user.role === 'teacher' ? (paper.students || []) : undefined,
+                  uploadedAt: user.role === 'teacher' ? (paper.uploadedAt || 0) : undefined
                 };
               })
           };

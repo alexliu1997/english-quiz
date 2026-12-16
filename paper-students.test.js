@@ -18,7 +18,8 @@ const sheets = {
   指派: [{account: 'ann', exam: '會考'}, {account: '*', exam: '會考'}],
   卷子: [
     {id: 'school', exam: '會考', title: '學校段考', category: '學校考卷',
-      questionIds: JSON.stringify(['s1', 's2']), timeLimitMin: 30, students: 'ann、cat'},
+      questionIds: JSON.stringify(['s1', 's2']), timeLimitMin: 30, students: 'ann、cat',
+      uploadedAt: '2026-12-10T08:00:00Z'},
     {id: 'past', exam: '會考', title: '115 會考考古題', category: '考古題',
       questionIds: JSON.stringify(['p1', 'p2']), timeLimitMin: 60},
     // 舊資料：沒有 students 欄
@@ -47,8 +48,13 @@ assert.deepEqual(ids('ann'), ['school', 'past', 'mock']);
 assert.deepEqual(ids('cat'), ['school', 'past', 'mock']);
 assert.deepEqual(ids('ben'), ['past', 'mock']);
 assert.deepEqual(ids('teacher'), ['school', 'past', 'mock']);
-// 清單不洩漏名單
+// 清單不洩漏名單和上傳時間；老師拿得到
 assert.equal(call('ann', 'listExams').exams[0].papers[0].students, undefined);
+assert.equal(call('ann', 'listExams').exams[0].papers[0].uploadedAt, undefined);
+const tPapers = call('teacher', 'listExams').exams.find(e => e.exam === '會考').papers;
+assert.deepEqual(tPapers.map(p => p.students), [['ann', 'cat'], [], []]);
+assert.equal(tPapers[0].uploadedAt, Date.parse('2026-12-10T08:00:00Z'));
+assert.equal(tPapers[1].uploadedAt, 0);
 
 // 2. getPaper / submit：其他學生擋下
 assert.equal(call('ann', 'getPaper', {paperId: 'school'}).ok, true);

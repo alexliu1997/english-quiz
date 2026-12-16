@@ -158,7 +158,9 @@ function normalizePaper(row) {
     // students 欄：填了帳號（逗號、頓號或空白分隔）就只有這些學生看得到這份卷子，
     // 考試層級的指派（包含 *）對這份卷子不算數。空白 = 照舊，指派到考試的學生都看得到。
     students: row.students === undefined || row.students === null ? []
-      : String(row.students).split(/[\s,，、;；]+/).filter(function (a) { return a !== ''; })
+      : String(row.students).split(/[\s,，、;；]+/).filter(function (a) { return a !== ''; }),
+    // uploadedAt：學校考卷的上傳時間，老師檢討模式用來排序。空白 = 0，排在最後。
+    uploadedAt: (function (t) { return isFinite(t) ? t : 0; })(toTime(row.uploadedAt))
   };
 }
 
@@ -333,12 +335,18 @@ function actionListExams(req, db, deps, user) {
         papers: papers
           .filter(function (p) { return p.exam === exam && canSeePaper(user, p); })
           .map(function (p) {
-            return {
+            var out = {
               id: p.id, title: p.title,
               questionCount: p.questionIds.length,
               timeLimitMin: p.timeLimitMin,
               category: p.category
             };
+            // 名單和上傳時間只給老師（檢討模式分學生用），學生端不外洩名單。
+            if (user.role === 'teacher') {
+              out.students = p.students.slice();
+              out.uploadedAt = p.uploadedAt;
+            }
+            return out;
           })
       };
     })
