@@ -218,7 +218,50 @@ var QuizView = (function () {
     return doc.__quizLightbox;
   }
 
+  // 老師檢討模式的試卷分區：每位學生一區，列出名單有他的卷子（上傳時間新到舊，沒日期排最後）；
+  // 名單空白的卷子（考古題、模擬題）放最後的「共用卷子」，維持原本順序。
+  // exams 是 listExams 的 exams，students 是 listStudents 的 students。
+  function reviewSections(exams, students) {
+    var papers = [];
+    (exams || []).forEach(function (exam) {
+      (exam.papers || []).forEach(function (p) {
+        papers.push({ id: p.id, label: examLabel(exam.exam) + ' · ' + p.title,
+          students: Array.isArray(p.students) ? p.students : [],
+          uploadedAt: Number(p.uploadedAt) || 0, order: papers.length });
+      });
+    });
+    function byDate(a, b) {
+      if (a.uploadedAt !== b.uploadedAt) {
+        if (!a.uploadedAt) return 1;
+        if (!b.uploadedAt) return -1;
+        return b.uploadedAt - a.uploadedAt;
+      }
+      return a.order - b.order;
+    }
+    var known = {};
+    var sections = (students || []).map(function (s) {
+      known[s.account] = true;
+      return { account: s.account, label: s.name + '（' + s.account + '）' };
+    });
+    papers.forEach(function (p) {
+      p.students.forEach(function (a) {
+        if (!known[a]) {
+          known[a] = true;
+          sections.push({ account: a, label: a + '（找不到這個帳號）' });
+        }
+      });
+    });
+    sections.forEach(function (sec) {
+      sec.papers = papers.filter(function (p) { return p.students.indexOf(sec.account) !== -1; })
+        .sort(byDate);
+    });
+    sections.push({ account: '', label: '共用卷子', shared: true,
+      papers: papers.filter(function (p) { return !p.students.length; }) });
+    return sections;
+  }
+
   return {
+    reviewSections: reviewSections,
     setupLightbox: setupLightbox,
     examLabel: examLabel,
     orderPapers: orderPapers, paperCategory: paperCategory,

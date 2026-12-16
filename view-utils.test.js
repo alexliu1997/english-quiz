@@ -92,4 +92,26 @@ eq(V.examLabel(undefined), '');
 eq(V.examLabel(null), '');
 eq(V.examLabel('constructor'), 'constructor');
 
+// reviewSections：每位學生一區（上傳新到舊、沒日期最後），名單空白的進「共用卷子」
+{
+  const exams = [
+    { exam: '會考', papers: [
+      { id: 'old', title: '舊段考', students: ['ann'], uploadedAt: 100 },
+      { id: 'past', title: '考古題', students: [] },
+      { id: 'nodate', title: '沒日期', students: ['ann'] },
+      { id: 'new', title: '新段考', students: ['ann', 'ghost'], uploadedAt: 300 }
+    ] },
+    { exam: 'SAT', papers: [{ id: 'sat', title: 'Mock', uploadedAt: 999 }] }
+  ];
+  const secs = V.reviewSections(exams, [{ account: 'ann', name: '安' }, { account: 'ben', name: '本' }]);
+  eq(secs.map(s => s.label), ['安（ann）', '本（ben）', 'ghost（找不到這個帳號）', '共用卷子']);
+  eq(secs[0].papers.map(p => p.id), ['new', 'old', 'nodate']);
+  eq(secs[1].papers, []);
+  eq(secs[2].papers.map(p => p.id), ['new']);
+  eq(secs[3].shared, true);
+  eq(secs[3].papers.map(p => p.id), ['past', 'sat']);
+  eq(secs[3].papers[1].label, 'SAT（R&W） · Mock');
+  eq(V.reviewSections([], []).map(s => s.label), ['共用卷子']);
+}
+
 console.log('ALL PASS (' + n + ' assertions)');

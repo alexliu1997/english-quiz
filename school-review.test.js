@@ -124,6 +124,7 @@ async function teacherFlow() {
       },
       querySelector(key) { return children[key] ||= node(); },
       querySelectorAll() { return []; },
+      addEventListener(type, fn) { this['on' + type] = fn; },
       appendChild(child) { this.children.push(child); },
       set innerHTML(html) { this.html = html; for (const key in children) delete children[key]; }
     };
@@ -167,6 +168,18 @@ async function teacherFlow() {
   assert.match(element('feedback').textContent,/2 \/ 3/);
   assert.equal(element('saveSchool').disabled,true);
   assert(!requests.includes('submit'));
+  // 從學生摺疊區點卷子：學生選單一起切到那位學生，並重新載入
+  assert.match(element('paperPicker').html, /共用卷子/);
+  element('student').value = '';
+  const before = requests.length;
+  const pick = {disabled:false, closest(){ return this; }, hasAttribute:()=>false,
+    getAttribute:k => ({'data-paper':'p0','data-account':'ann'})[k]};
+  element('paperPicker').onclick({target:pick});
+  await tick();
+  assert.equal(element('student').value, 'ann');
+  assert.equal(element('paper').value, 'p0');
+  assert.equal(requests.length, before + 1);
+  assert.equal(requests[requests.length - 1], 'reviewPaper');
 }
 teacherFlow().then(()=>console.log('Teacher flow PASS')).catch(error=>{
   console.error(error);
