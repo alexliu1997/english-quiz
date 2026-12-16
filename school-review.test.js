@@ -125,11 +125,15 @@ async function teacherFlow() {
       querySelector(key) { return children[key] ||= node(); },
       querySelectorAll() { return []; },
       addEventListener(type, fn) { this['on' + type] = fn; },
+      focus() { focused = this; },
+      scrollIntoView(opts) { scrolls.push(opts); },
       appendChild(child) { this.children.push(child); },
       set innerHTML(html) { this.html = html; for (const key in children) delete children[key]; }
     };
   }
   const nodes = {};
+  let focused = null;
+  const scrolls = [];
   const element = key => nodes[key] ||= node();
   element('student').add({value:''});
   element('source').add({value:'school'});
@@ -152,6 +156,7 @@ async function teacherFlow() {
   await tick();
   const body = element('reviewBody');
   assert.match(body.html,/正確答案/);
+  assert.equal(scrolls.length, 0, 'initial load must not scroll');
   element('student').value = 'ann';
   element('student').onchange();
   await tick();
@@ -160,8 +165,12 @@ async function teacherFlow() {
   input.oninput();
   element('steps').querySelector('#next').onclick();
   assert.match(body.html,/題目b/);
+  // 換題後焦點留在下一題按鈕，不捲動
+  assert.equal(focused, element('steps').querySelector('#next'));
+  assert.equal(scrolls.length, 0);
   element('saveSchool').onclick();
   await tick();
+  assert.equal(scrolls.length, 0, 'saving must not scroll');
   assert.match(element('feedback').textContent,/1 \/ 3/);
   element('source').selectedIndex = 1;
   element('source').onchange();
@@ -180,8 +189,38 @@ async function teacherFlow() {
   assert.equal(element('paper').value, 'p0');
   assert.equal(requests.length, before + 1);
   assert.equal(requests[requests.length - 1], 'reviewPaper');
+  // 從清單點卷子：載入後捲到題目（只捲一次）
+  assert.equal(scrolls.length, 1);
+  assert.equal(scrolls[0].block, 'start');
+  // 跳題選單：焦點留在選單
+  const jump = element('steps').querySelector('select');
+  jump.selectedIndex = 2;
+  jump.onchange();
+  assert.match(body.html,/題目c/);
+  assert.equal(focused, element('steps').querySelector('select'));
+  // 上一題按到第一題：上一題停用，焦點改給下一題
+  element('steps').querySelector('select').selectedIndex = 1;
+  element('steps').querySelector('select').onchange();
+  element('steps').querySelector('#prev').onclick();
+  assert.match(body.html,/題目a/);
+  assert.equal(focused, element('steps').querySelector('#next'));
+  assert.equal(scrolls.length, 1);
 }
 teacherFlow().then(()=>console.log('Teacher flow PASS')).catch(error=>{
   console.error(error);
   process.exitCode = 1;
 });
+
+// 版面：題目區在上、換題列在下（才能黏在畫面底部），重新載入時不清空換題列
+{
+  const fs = require('fs');
+  const html = fs.readFileSync(require('path').join(__dirname, 'teacher.html'), 'utf8');
+  const a = html.indexOf('<div id="reviewBody"></div>'), b = html.indexOf('<div id="steps" class="review-steps"></div>');
+  if (!(a >= 0 && b > a)) throw new Error('reviewBody must come before steps');
+  if (!/#steps\.review-steps\{position:sticky;bottom:0/.test(html)) throw new Error('steps bar must be sticky at bottom');
+  if (!/env\(safe-area-inset-bottom\)/.test(html)) throw new Error('safe-area padding missing');
+  if (!/min-height:44px/.test(html)) throw new Error('44px targets missing');
+  if (/steps\.textContent\s*=\s*body\.textContent\s*=\s*''/.test(html)) throw new Error('reload must not clear steps/body');
+  if (!/prefers-reduced-motion/.test(html)) throw new Error('reduced motion check missing');
+  console.log('Review layout PASS');
+}

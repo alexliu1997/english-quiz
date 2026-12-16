@@ -1,10 +1,10 @@
-# 學校考卷只給指定學生、檢討模式分學生 · quiz261216f
+# 學校考卷只給指定學生、檢討模式分學生 · quiz261216g
 
 這一版要重貼 Apps Script 並執行 setupSheets（加了「卷子」的 students 和 uploadedAt 欄）。如果上一版（quiz261216d，學校考卷與教師檢討模式）還沒部署，照下面做一次就兩版一起上線。
 
 1. 在綁定試算表的 Apps Script 專案更新 api.js 對應的指令碼與 Code.gs，儲存後執行一次 setupSheets。既有 grading.js 和 compose.js 沿用。
 2. setupSheets 只在右側補缺少的欄位或分頁，不會清掉資料。確認「卷子」有 category、students 和 uploadedAt，「學校答案」有 id、paperId、account、answers、revision。請勿手動清空學校答案。
-3. 在「管理部署作業」編輯既有網頁應用程式，選取新版本並部署，沿用原網址。確認 GitHub Pages 的學生、教師入口皆載入 quiz261216f。
+3. 在「管理部署作業」編輯既有網頁應用程式，選取新版本並部署，沿用原網址。確認 GitHub Pages 的學生、教師入口皆載入 quiz261216g。
 
 ## 老師怎麼設定學校考卷給誰看
 

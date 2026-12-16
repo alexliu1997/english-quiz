@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>老師頁</title>
-<link rel="stylesheet" href="exam.css?v=quiz261216f">
+<link rel="stylesheet" href="exam.css?v=quiz261216g">
 <style>
 .review-tools label,.school-editor label{display:block;margin:10px 0}
 .review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:#fffefa;color:#203451;border:1px solid #938879;border-radius:8px}
@@ -17,14 +17,22 @@
 .paper-pick:disabled{opacity:.5;cursor:default}
 .paper-sec p{margin:8px 12px 8px 28px}
 #steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
+/* 檢討模式：上一題／跳題／下一題固定在畫面下方，題目照常捲動 */
+#steps.review-steps{position:sticky;bottom:0;z-index:5;justify-content:center;
+  margin:16px 0 0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));
+  background:#fffefa;border-top:1px solid #d8d0c4;box-shadow:0 -4px 12px rgba(32,52,81,.08)}
+#steps.review-steps:empty{display:none}
+.review-steps .btn,.review-steps select{min-height:44px}
+#reviewBody{scroll-margin-top:12px}
+html:has(.review-steps:not(:empty)){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261216f"></script>
+<script src="view-utils.js?v=quiz261216g"></script>
 <script src="api-client.js"></script>
-<script src="mock-api.js?v=quiz261216f"></script>
-<script src="result-view.js?v=quiz261216f"></script>
+<script src="mock-api.js?v=quiz261216g"></script>
+<script src="result-view.js?v=quiz261216g"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -254,7 +262,7 @@ function viewReview() {
     '<label>答案來源 <select id="source"><option>學校答案</option><option disabled>網站重做答案</option></select></label>' +
     '<button class="btn primary" id="saveSchool" disabled>儲存學校答案</button>' +
     '<p role="status" id="feedback">載入中…</p></div>' +
-    '<div id="steps"></div><div id="reviewBody"></div>';
+    '<div id="reviewBody"></div><div id="steps" class="review-steps"></div>';
   bindHead();
   var paper = document.getElementById('paper');
   var picker = document.getElementById('paperPicker');
@@ -265,6 +273,16 @@ function viewReview() {
   var steps = document.getElementById('steps');
   var body = document.getElementById('reviewBody');
   var data, draft, dirty = false, pos = 0;
+  // lastStep：上一題／下一題／跳題重畫後要把焦點還給哪個控制項。
+  // scrollAfterLoad：從試卷清單點卷子時，載入後捲到題目；預設載入和儲存不捲。
+  var lastStep = '', scrollAfterLoad = false;
+  function callIf(el, name, arg) {
+    if (el && typeof el[name] === 'function') el[name](arg);
+  }
+  function reducedMotion() {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
   // 目前選的卷子按鈕標成 aria-pressed，所在的摺疊區打開。
   function markPicked() {
     picker.querySelectorAll('[data-paper]').forEach(function (btn) {
@@ -315,12 +333,19 @@ function viewReview() {
       }).join('') + '</select> <button class="btn" id="next">下一題</button>';
     var jump = steps.querySelector('select');
     jump.selectedIndex = pos;
-    jump.onchange = function () { pos = jump.selectedIndex; draw(); };
     var prev = steps.querySelector('#prev'), next = steps.querySelector('#next');
     prev.disabled = pos === 0;
     next.disabled = pos === data.questions.length - 1;
-    prev.onclick = function () { pos--; draw(); };
-    next.onclick = function () { pos++; draw(); };
+    prev.onclick = function () { pos--; lastStep = 'prev'; draw(); };
+    next.onclick = function () { pos++; lastStep = 'next'; draw(); };
+    jump.onchange = function () { pos = jump.selectedIndex; lastStep = 'jump'; draw(); };
+    if (lastStep) {
+      // 按到第一題或最後一題時那顆按鈕會停用，焦點改給另一顆。
+      var target = lastStep === 'jump' ? jump : lastStep === 'prev' ? (prev.disabled ? next : prev)
+        : (next.disabled ? prev : next);
+      callIf(target, 'focus', { preventScroll: true });
+      lastStep = '';
+    }
     QuizResult.render(body, {
       questions: [q], passages: data.passages, results: [record.results[pos]]
     }, { review: true, number: pos + 1, showAnswer: student.value && (online || !dirty) });
@@ -368,7 +393,8 @@ function viewReview() {
       pos = 0;
       dirty = false;
       source.selectedIndex = 0;
-      steps.textContent = body.textContent = '';
+      lastStep = '';
+      // 不清空舊題目：清空會讓頁面變短、畫面被拉回上方。載入中舊內容由 busy() 設成不可操作。
     }
     busy(true);
     feedback.textContent = saving ? '儲存中…' : '載入中…';
@@ -380,7 +406,12 @@ function viewReview() {
       dirty = false;
       source.options[1].disabled = !data.online;
       draw();
+      if (!saving && scrollAfterLoad) {
+        scrollAfterLoad = false;
+        callIf(body, 'scrollIntoView', { behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      }
     }).catch(function (e) {
+      scrollAfterLoad = false;
       if (!saving) data = null;
       busy(false);
       showError(feedback, e);
@@ -388,6 +419,7 @@ function viewReview() {
   }
   function choose() {
     if (dirty && !window.confirm('放棄尚未儲存的學校答案？')) {
+      scrollAfterLoad = false;
       paper.value = data.paper.id;
       student.value = data.selectedAccount;
       markPicked();
@@ -403,6 +435,7 @@ function viewReview() {
     paper.value = btn.getAttribute('data-paper');
     // 從學生的區塊選卷子時，學生選單一起切到那位學生；共用卷子不動學生。
     if (!btn.hasAttribute('data-shared')) student.value = btn.getAttribute('data-account');
+    scrollAfterLoad = true;
     choose();
   });
   source.onchange = draw;
