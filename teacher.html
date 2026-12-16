@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>老師頁</title>
-<link rel="stylesheet" href="exam.css?v=quiz261216g">
+<link rel="stylesheet" href="exam.css?v=quiz261216h">
 <style>
 .review-tools label,.school-editor label{display:block;margin:10px 0}
 .review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:#fffefa;color:#203451;border:1px solid #938879;border-radius:8px}
@@ -29,10 +29,10 @@ html:has(.review-steps:not(:empty)){scroll-padding-bottom:calc(84px + env(safe-a
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261216g"></script>
+<script src="view-utils.js?v=quiz261216h"></script>
 <script src="api-client.js"></script>
-<script src="mock-api.js?v=quiz261216g"></script>
-<script src="result-view.js?v=quiz261216g"></script>
+<script src="mock-api.js?v=quiz261216h"></script>
+<script src="result-view.js?v=quiz261216h"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -276,6 +276,9 @@ function viewReview() {
   // lastStep：上一題／下一題／跳題重畫後要把焦點還給哪個控制項。
   // scrollAfterLoad：從試卷清單點卷子時，載入後捲到題目；預設載入和儲存不捲。
   var lastStep = '', scrollAfterLoad = false;
+  // loading：換卷載入中，舊題目不能操作；loadId 讓過時的回應不會蓋掉新選的卷子。
+  // notice：從「找不到這個帳號」區點卷子時，載入後顯示的說明。
+  var loading = false, loadId = 0, notice = '';
   function callIf(el, name, arg) {
     if (el && typeof el[name] === 'function') el[name](arg);
   }
@@ -336,9 +339,11 @@ function viewReview() {
     var prev = steps.querySelector('#prev'), next = steps.querySelector('#next');
     prev.disabled = pos === 0;
     next.disabled = pos === data.questions.length - 1;
-    prev.onclick = function () { pos--; lastStep = 'prev'; draw(); };
-    next.onclick = function () { pos++; lastStep = 'next'; draw(); };
-    jump.onchange = function () { pos = jump.selectedIndex; lastStep = 'jump'; draw(); };
+    function idle() { return !loading && data && data.questions === questions; }
+    var questions = data.questions;
+    prev.onclick = function () { if (!idle() || pos <= 0) return; pos--; lastStep = 'prev'; draw(); };
+    next.onclick = function () { if (!idle() || pos >= questions.length - 1) return; pos++; lastStep = 'next'; draw(); };
+    jump.onchange = function () { if (!idle()) return; pos = jump.selectedIndex; lastStep = 'jump'; draw(); };
     if (lastStep) {
       // 按到第一題或最後一題時那顆按鈕會停用，焦點改給另一顆。
       var target = lastStep === 'jump' ? jump : lastStep === 'prev' ? (prev.disabled ? next : prev)
@@ -364,6 +369,7 @@ function viewReview() {
       if (q.type === 'match') previous = (previous || [])[i];
       input.value = previous == null ? '' : previous;
       input.oninput = function () {
+        if (!idle()) return;
         var value = input.value;
         if (q.type === 'match') {
           var parts = draft[q.id] || q.items.map(function () { return null; });
@@ -396,30 +402,45 @@ function viewReview() {
       lastStep = '';
       // 不清空舊題目：清空會讓頁面變短、畫面被拉回上方。載入中舊內容由 busy() 設成不可操作。
     }
+    if (saving && !data) return;
+    var id = ++loadId;
+    loading = true;
     busy(true);
     feedback.textContent = saving ? '儲存中…' : '載入中…';
     API.call(saving ? 'saveSchoolAnswers' : 'reviewPaper', params).then(function (response) {
-      if (!body.isConnected) return;
+      if (!body.isConnected || id !== loadId) return;
+      loading = false;
       data = response;
       data.selectedAccount = params.account;
       draft = data.school.answers;
       dirty = false;
       source.options[1].disabled = !data.online;
       draw();
+      if (!saving && notice) { feedback.textContent = notice; notice = ''; }
       if (!saving && scrollAfterLoad) {
         scrollAfterLoad = false;
         callIf(body, 'scrollIntoView', { behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
       }
     }).catch(function (e) {
+      if (!body.isConnected || id !== loadId) return;
+      loading = false;
       scrollAfterLoad = false;
-      if (!saving) data = null;
+      notice = '';
+      if (saving) { busy(false); showError(feedback, e); return; }
+      // 換卷失敗：拿掉舊卷的題目和換題列，免得把舊卷當成剛點的卷。
+      data = null;
+      dirty = false;
+      steps.innerHTML = '';
+      body.innerHTML = '<p>載入失敗，這份卷子還沒顯示。</p><button class="btn" id="retryLoad">重新載入</button>';
       busy(false);
+      body.querySelector('#retryLoad').onclick = function () { request(false); };
       showError(feedback, e);
     });
   }
   function choose() {
     if (dirty && !window.confirm('放棄尚未儲存的學校答案？')) {
       scrollAfterLoad = false;
+      notice = '';
       paper.value = data.paper.id;
       student.value = data.selectedAccount;
       markPicked();
@@ -434,12 +455,16 @@ function viewReview() {
     if (!btn || btn.disabled) return;
     paper.value = btn.getAttribute('data-paper');
     // 從學生的區塊選卷子時，學生選單一起切到那位學生；共用卷子不動學生。
-    if (!btn.hasAttribute('data-shared')) student.value = btn.getAttribute('data-account');
+    if (btn.hasAttribute('data-missing')) {
+      // 學生名單裡沒有這個帳號：不能登錄學校答案，先只看正解，並說清楚原因。
+      student.value = '';
+      notice = '「' + btn.getAttribute('data-account') + '」不在學生名單裡，無法登錄學校答案，目前只顯示正解與詳解。請先到學生名單新增這個帳號，或改卷子的 students 欄。';
+    } else if (!btn.hasAttribute('data-shared')) student.value = btn.getAttribute('data-account');
     scrollAfterLoad = true;
     choose();
   });
   source.onchange = draw;
-  save.onclick = function () { request(true); };
+  save.onclick = function () { if (data && !loading) request(true); };
   busy(true);
   Promise.all([API.call('listExams'), API.call('listStudents')]).then(function (responses) {
     if (!body.isConnected) return;
@@ -450,7 +475,7 @@ function viewReview() {
         ' <span class="muted">' + sec.papers.length + ' 份</span></summary>' +
         (sec.papers.length ? sec.papers.map(function (p) {
           return '<button type="button" class="paper-pick" data-paper="' + V.esc(p.id) + '"' +
-            (sec.shared ? ' data-shared' : ' data-account="' + V.esc(sec.account) + '"') +
+            (sec.shared ? ' data-shared' : ' data-account="' + V.esc(sec.account) + '"' + (sec.missing ? ' data-missing' : '')) +
             ' aria-pressed="false">' + V.esc(p.label) +
             (p.uploadedAt ? ' <span class="muted">' + V.esc(V.fmtDate(p.uploadedAt).slice(0, 10)) + ' 上傳</span>' : '') +
             '</button>';

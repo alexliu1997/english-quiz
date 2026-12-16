@@ -139,17 +139,19 @@ async function teacherFlow() {
   element('source').add({value:'school'});
   element('source').add({value:'online'});
   const requests = [];
+  let failNext = false, shown = null;
   const scope = {
     app:node(), head:()=>'', bindHead(){}, V, QuizResult:result,
     Option:function(text,value) { this.text = text; this.value = value; },
     document:{getElementById:element,createElement:node},
     API:{call:async (action,params)=>{
       requests.push(action);
+      if (failNext) { failNext = false; throw new Error('網路錯誤'); }
       const data = call('teacher',action,params);
       assert(data.ok,data.error);
       return data;
     }},
-    showError(el,e) { throw e; }
+    showError(el,e) { if (!shown) throw e; shown.push(e.message); el.textContent = e.message; }
   };
   const tick = () => new Promise(resolve=>setImmediate(resolve));
   vm.runInNewContext(teacher.slice(teacher.indexOf('function viewReview()'),teacher.indexOf('function render()'))+'\nviewReview();',scope);
@@ -205,6 +207,53 @@ async function teacherFlow() {
   assert.match(body.html,/題目a/);
   assert.equal(focused, element('steps').querySelector('#next'));
   assert.equal(scrolls.length, 1);
+
+  // 換卷載入中：舊題目不能操作
+  const oldNext = element('steps').querySelector('#next');
+  const oldJump = element('steps').querySelector('select');
+  const htmlBefore = body.html;
+  element('paperPicker').onclick({target:pick});
+  oldNext.onclick();
+  oldJump.onchange();
+  assert.equal(body.html, htmlBefore, 'old paper must not move while loading');
+  await tick();
+
+  // 換卷失敗：舊題目和換題列清掉，顯示重新載入；之後按舊控制項不出錯
+  const oldInput = body.querySelector('.school-editor').children[0].children[0];
+  const oldPrev = element('steps').querySelector('#prev');
+  const oldNext2 = element('steps').querySelector('#next');
+  const oldJump2 = element('steps').querySelector('select');
+  const scrolled = scrolls.length;
+  shown = [];
+  failNext = true;
+  element('paperPicker').onclick({target:pick});
+  await tick();
+  assert.deepEqual(shown, ['網路錯誤']);
+  assert.equal(element('steps').html, '');
+  assert.match(body.html, /載入失敗/);
+  assert.match(body.html, /重新載入/);
+  assert.equal(scrolls.length, scrolled, 'failed load must not scroll');
+  oldPrev.onclick(); oldNext2.onclick(); oldJump2.onchange();
+  oldInput.value = '1'; oldInput.oninput();
+  assert.match(body.html, /載入失敗/, 'old controls must not redraw the old paper');
+  assert.equal(element('saveSchool').disabled, true);
+  const n = requests.length;
+  element('saveSchool').onclick();
+  assert.equal(requests.length, n, 'save must not run without a loaded paper');
+  // 重新載入成功
+  body.querySelector('#retryLoad').onclick();
+  await tick();
+  assert.match(body.html, /正確答案|題目a/);
+  assert.equal(element('paper').value, 'p0');
+
+  // 「找不到這個帳號」區：明確說明，不默默變成只看正解
+  const ghost = {disabled:false, closest(){ return this; },
+    hasAttribute:k => k === 'data-missing',
+    getAttribute:k => ({'data-paper':'p0','data-account':'ghost'})[k]};
+  element('paperPicker').onclick({target:ghost});
+  await tick();
+  assert.equal(element('student').value, '');
+  assert.match(element('feedback').textContent, /「ghost」不在學生名單裡/);
 }
 teacherFlow().then(()=>console.log('Teacher flow PASS')).catch(error=>{
   console.error(error);

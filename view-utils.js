@@ -247,7 +247,7 @@ var QuizView = (function () {
       p.students.forEach(function (a) {
         if (!known[a]) {
           known[a] = true;
-          sections.push({ account: a, label: a + '（找不到這個帳號）' });
+          sections.push({ account: a, label: a + '（找不到這個帳號）', missing: true });
         }
       });
     });

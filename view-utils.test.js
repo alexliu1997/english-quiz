@@ -115,3 +115,11 @@ eq(V.examLabel('constructor'), 'constructor');
 }
 
 console.log('ALL PASS (' + n + ' assertions)');
+
+// 找不到帳號的區塊要標 missing，老師頁才會說明原因
+{
+  const secs = V.reviewSections([{exam:'x', papers:[{id:'p', category:'學校考卷', students:['ghost']}]}], []);
+  const g = secs.find(s => s.account === 'ghost');
+  if (!g || g.missing !== true) throw new Error('missing account section must be flagged');
+  console.log('reviewSections missing PASS');
+}
