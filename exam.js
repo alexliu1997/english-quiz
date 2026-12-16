@@ -79,7 +79,10 @@ var QuizExam = (function () {
     var promptBox = null;
     function dismissPrompt() {
       if (!promptBox) return;
-      if (typeof promptBox.close === 'function') promptBox.close();
+      // close() 在部分舊瀏覽器可能拋錯；拋錯時仍要移除視窗，交卷和備援確認才不會卡住。
+      try {
+        if (typeof promptBox.close === 'function') promptBox.close();
+      } catch (e) {}
       promptBox.remove();
       promptBox = null;
     }

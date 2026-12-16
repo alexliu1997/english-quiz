@@ -49,12 +49,17 @@ tick();
 assert(modal.removed);
 assert.equal(sent,1);
 cleanup();
-for (const mode of ['no showModal', 'no close', 'showModal throws']) {
+for (const mode of ['no showModal', 'no close', 'showModal throws', 'close throws', 'showModal and close throw']) {
   doc.createElement = () => {
     const box = element();
     if (mode === 'no showModal') delete box.showModal;
     if (mode === 'no close') delete box.close;
-    if (mode === 'showModal throws') box.showModal = () => { throw new Error(mode); };
+    if (mode === 'showModal throws' || mode === 'showModal and close throw') {
+      box.showModal = () => { throw new Error(mode); };
+    }
+    if (mode === 'close throws' || mode === 'showModal and close throw') {
+      box.close = () => { throw new Error(mode); };
+    }
     return box;
   };
   let deliveries = 0;
@@ -71,7 +76,18 @@ for (const mode of ['no showModal', 'no close', 'showModal throws']) {
   let stop = mount();
   root['[data-submit]'].click();
   assert.equal(deliveries, 0);
-  if (mode === 'showModal throws') assert(modal.removed);
+  if (mode === 'showModal throws' || mode === 'showModal and close throw') assert(modal.removed);
+  if (mode === 'close throws') {
+    // 視窗有開；按「再檢查一下」時 close() 拋錯，視窗仍要移除，之後還能再開
+    assert(modal.open);
+    const first = modal;
+    modal.button.onclick();
+    assert(first.removed);
+    root['[data-submit]'].click();
+    assert(modal !== first && modal.open);
+    modal.button.onclick();
+    assert(modal.removed);
+  }
   accept = true;
   root['[data-submit]'].click();
   tick();
