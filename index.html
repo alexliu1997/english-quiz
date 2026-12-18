@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
-<link rel="stylesheet" href="exam.css?v=quiz261216h">
+<link rel="stylesheet" href="exam.css?v=quiz261218a">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -72,11 +72,11 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261216h"></script>
+<script src="view-utils.js?v=quiz261218a"></script>
 <script src="api-client.js"></script>
 <script src="mock-api.js"></script>
-<script src="exam.js?v=quiz261216h"></script>
-<script src="result-view.js?v=quiz261216h"></script>
+<script src="exam.js?v=quiz261218a"></script>
+<script src="result-view.js?v=quiz261218a"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -595,6 +595,16 @@ function viewTake() {
       } catch (_) { pending.saved = false; }
       retryPending();
     }
+  });
+  // 沒開續做時，按「首頁」「我的紀錄」或「登出」會失去這次作答，先確認。
+  app.querySelectorAll('.app-nav a, #logout').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      if (stopExam && stopExam.hasUnsavedAnswers && stopExam.hasUnsavedAnswers() &&
+          !window.confirm('沒有開啟續做，離開後這次作答不會保留。確定要離開嗎？')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
   });
 }
 
