@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
-<link rel="stylesheet" href="exam.css?v=quiz261218a">
+<link rel="stylesheet" href="exam.css?v=quiz261218b">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -72,11 +72,11 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261218a"></script>
+<script src="view-utils.js?v=quiz261218b"></script>
 <script src="api-client.js"></script>
 <script src="mock-api.js"></script>
-<script src="exam.js?v=quiz261218a"></script>
-<script src="result-view.js?v=quiz261218a"></script>
+<script src="exam.js?v=quiz261218b"></script>
+<script src="result-view.js?v=quiz261218b"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -596,16 +596,21 @@ function viewTake() {
       retryPending();
     }
   });
-  // 沒開續做時，按「首頁」「我的紀錄」或「登出」會失去這次作答，先確認。
-  app.querySelectorAll('.app-nav a, #logout').forEach(function (link) {
-    link.addEventListener('click', function (event) {
-      if (stopExam && stopExam.hasUnsavedAnswers && stopExam.hasUnsavedAnswers() &&
-          !window.confirm('沒有開啟續做，離開後這次作答不會保留。確定要離開嗎？')) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }, true);
-  });
+  // 沒開續做時按「登出」會失去這次作答，先確認。「首頁」「我的紀錄」和瀏覽器的上一頁由 onHashChange 處理。
+  var logout = document.getElementById('logout');
+  if (logout) logout.addEventListener('click', function (event) {
+    if (!confirmLeaveExam()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}
+function hasUnsavedExam() {
+  return !!(stopExam && stopExam.hasUnsavedAnswers && stopExam.hasUnsavedAnswers());
+}
+function confirmLeaveExam() {
+  return !hasUnsavedExam() ||
+    window.confirm('沒有開啟續做，離開後這次作答不會保留。確定要離開嗎？');
 }
 
 function showPending() {
@@ -776,7 +781,17 @@ function render() {
   else if (hash.indexOf('#record/') === 0) viewRecord(decodeURIComponent(hash.slice(8)));
   else viewHome();
 }
-window.addEventListener('hashchange', render);
+// 作答中換頁（點首頁、我的紀錄，或按瀏覽器的上一頁）：沒開續做又有作答時先確認；
+// 按取消就把網址改回 #take，作答頁不重畫，答案和計時都留著。
+function onHashChange() {
+  if (location.hash === '#take' && hasUnsavedExam()) return; // 取消離開後改回來的那一次
+  if (location.hash !== '#take' && user() && !confirmLeaveExam()) {
+    location.hash = '#take';
+    return;
+  }
+  render();
+}
+window.addEventListener('hashchange', onHashChange);
 render();
 </script>
 </body>

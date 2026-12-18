@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>老師頁</title>
-<link rel="stylesheet" href="exam.css?v=quiz261218a">
+<link rel="stylesheet" href="exam.css?v=quiz261218b">
 <style>
 .review-tools label,.school-editor label{display:block;margin:10px 0}
 .review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:#fffefa;color:#203451;border:1px solid #938879;border-radius:8px}
@@ -29,10 +29,10 @@ html:has(.review-steps:not(:empty)){scroll-padding-bottom:calc(84px + env(safe-a
 </head>
 <body>
 <div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261218a"></script>
+<script src="view-utils.js?v=quiz261218b"></script>
 <script src="api-client.js"></script>
-<script src="mock-api.js?v=quiz261218a"></script>
-<script src="result-view.js?v=quiz261218a"></script>
+<script src="mock-api.js?v=quiz261218b"></script>
+<script src="result-view.js?v=quiz261218b"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -126,12 +126,12 @@ function categoryReport(exams) {
       else if (c && c !== '考古題' && c !== '模擬題' && c !== '學校考卷') warnings.push(label + '：「' + c + '」目前會歸為模擬題，請確認試算表分類');
     });
   });
-  return '已檢查 ' + count + ' 份試卷，' + (warnings.length ? warnings.join('；') : '未發現異常分類') + '。空白分類依卷名判定。';
+  return '已檢查 ' + count + ' 份考卷，' + (warnings.length ? warnings.join('；') : '未發現異常分類') + '。空白分類依卷名判定。';
 }
 
 function viewStudents() {
   app.innerHTML = head('學生列表', 'students') +
-    '<button class="btn" id="checkCategories">檢查試卷分類</button><p role="status" id="categoryReport"></p>' +
+    '<button class="btn" id="checkCategories">檢查考卷分類</button><p role="status" id="categoryReport"></p>' +
     '<div id="msg"></div><div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   var check = document.getElementById('checkCategories');
@@ -142,7 +142,7 @@ function viewStudents() {
     API.call('listExams').then(function (data) {
       report.textContent = categoryReport(data.exams);
     }).catch(function () {
-      report.textContent = '無法檢查試卷分類，請稍後重試。';
+      report.textContent = '無法檢查考卷分類，請稍後重試。';
     }).finally(function () { check.disabled = false; });
   };
   API.call('listStudents').then(function (data) {
@@ -256,7 +256,7 @@ function viewRecord(id) {
 // ---------- 路由 ----------
 function viewReview() {
   app.innerHTML = head('檢討模式', 'review') +
-    '<div class="card review-tools"><div class="field-label">試卷</div>' +
+    '<div class="card review-tools"><div class="field-label">考卷</div>' +
     '<input type="hidden" id="paper"><div id="paperPicker" class="paper-picker"></div>' +
     '<label>學生 <select id="student"><option value="">只看正解與詳解</option></select></label>' +
     '<label>答案來源 <select id="source"><option>學校答案</option><option disabled>網站重做答案</option></select></label>' +
@@ -274,7 +274,7 @@ function viewReview() {
   var body = document.getElementById('reviewBody');
   var data, draft, dirty = false, pos = 0;
   // lastStep：上一題／下一題／跳題重畫後要把焦點還給哪個控制項。
-  // scrollAfterLoad：從試卷清單點卷子時，載入後捲到題目；預設載入和儲存不捲。
+  // scrollAfterLoad：從考卷清單點卷子時，載入後捲到題目；預設載入和儲存不捲。
   var lastStep = '', scrollAfterLoad = false;
   // loading：換卷載入中，舊題目不能操作；loadId 讓過時的回應不會蓋掉新選的卷子。
   // notice：從「找不到這個帳號」區點卷子時，載入後顯示的說明。
@@ -489,7 +489,7 @@ function viewReview() {
     if (shared) paper.value = shared.id;
     else if (firstSchool) { paper.value = firstSchool.papers[0].id; student.value = firstSchool.account; }
     if (paper.value) { markPicked(); request(false); }
-    else feedback.textContent = '尚無試卷。';
+    else feedback.textContent = '尚無考卷。';
   }).catch(function (e) { showError(feedback, e); });
 }
 
