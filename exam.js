@@ -20,7 +20,9 @@ var QuizExam = (function () {
     var marked = {};
     var current = 0;
     var ratio = 50; // split position, percent, clamped to 25-75
-    var submitted = false;
+    // 作答狀態只有三種：answering（作答中）→ submitted（已交卷）；
+    // 離開作答頁時（卸載）變 closed。交卷確認視窗開著時仍是 answering。
+    var phase = 'answering';
     var timerId = null;
     var remainSec = null;
     if (opts.timer && opts.timer.enabled) {
@@ -50,7 +52,7 @@ var QuizExam = (function () {
     }
 
     function save() {
-      if (!opts.resumeKey || submitted) return;
+      if (!opts.resumeKey || phase !== 'answering') return;
       try {
         localStorage.setItem(opts.resumeKey, JSON.stringify({
           attemptId: opts.attemptId, answers: answers,
@@ -88,7 +90,7 @@ var QuizExam = (function () {
     }
 
     function submit(auto) {
-      if (submitted) return;
+      if (phase !== 'answering') return;
       if (!auto) {
         var n = unansweredCount();
         var msg = n > 0
@@ -125,9 +127,9 @@ var QuizExam = (function () {
         return;
       }
       dismissPrompt();
-      submitted = true;
+      phase = 'submitted';
       if (typeof document !== 'undefined' && document.__quizLightbox) document.__quizLightbox.close();
-      if (timerId) clearInterval(timerId);
+      stopTimer();
       if (!opts.attemptId && opts.resumeKey) {
         try { localStorage.removeItem(opts.resumeKey); } catch (e) {}
       }
@@ -261,8 +263,8 @@ var options = '<option value="">請選擇</option>' +
           main +
           '<div class="qe-foot">' +
             '<button type="button" class="qe-btn primary" data-submit' +
-              (submitted ? ' disabled' : '') + '>' +
-              (submitted ? '已交卷' : '交卷') + '</button>' +
+              (phase !== 'answering' ? ' disabled' : '') + '>' +
+              (phase !== 'answering' ? '已交卷' : '交卷') + '</button>' +
             '<span class="qe-nav">' +
             '<button type="button" class="qe-btn' +
               (q && marked[q.id] ? ' mark-on' : '') + '" data-mark>' +
@@ -317,7 +319,7 @@ var next = el.querySelector('[data-next]');
         save(); render();
       });
       if (submitBtn) submitBtn.addEventListener('click', function () { submit(false); });
-      if (!q || submitted) return;
+      if (!q || phase !== 'answering') return;
 
       el.querySelectorAll('[data-single]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -371,36 +373,89 @@ var next = el.querySelector('[data-next]');
       }
     }
 
+    // 版面只分寬（>768）和窄兩種；只有跨過這條線才重畫。
+    // 手機叫出鍵盤、捲動時網址列收合也會觸發 resize，重畫會讓填空框失去焦點、鍵盤被收起。
     var resizeTimer = null;
+    var lastWide = window.innerWidth > 768;
     function onResize() {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(render, 150);
+      resizeTimer = setTimeout(function () {
+        var wide = window.innerWidth > 768;
+        if (wide === lastWide) return;
+        lastWide = wide;
+        render();
+      }, 150);
     }
     window.addEventListener('resize', onResize);
 
-    if (remainSec !== null) {
-      timerId = setInterval(function () {
-        remainSec--;
-        var t = el.querySelector('[data-timer]');
-        if (t) {
-          t.textContent = fmtTime(Math.max(0, remainSec));
-          t.classList.toggle('low', remainSec <= 60);
-        }
-        if (remainSec <= 0) submit(true); // time up: auto-submit, no confirm
-        else save(); // persist remaining seconds so a reload resumes, not restarts
-      }, 1000);
+    // 倒數用實際經過的時間算：手機切到背景或分頁被瀏覽器降速時，
+    // 計時器可能好幾十秒才跑一次，只減 1 秒會讓學生多出作答時間。
+    var lastTick = Date.now();
+    var owedMs = 0;
+    function tick(catchUp) {
+      if (phase !== 'answering' || remainSec === null) return;
+      var now = Date.now();
+      owedMs += Math.max(0, now - lastTick);
+      lastTick = now;
+      // 平常每次至少走 1 秒；從背景回來的補算只走實際經過的整秒數。
+      var steps = Math.floor(owedMs / 1000);
+      if (!catchUp) steps = Math.max(1, steps);
+      if (steps <= 0) return;
+      owedMs = Math.max(-1000, owedMs - steps * 1000);
+      remainSec = Math.max(0, remainSec - steps);
+      var t = el.querySelector('[data-timer]');
+      if (t) {
+        t.textContent = fmtTime(remainSec);
+        t.classList.toggle('low', remainSec <= 60);
+      }
+      if (remainSec <= 0) submit(true); // time up: auto-submit, no confirm
+      else save(); // persist remaining seconds so a reload resumes, not restarts
     }
+    function onVisible() {
+      // 從背景回來先補算一次，時間到了就馬上交卷。
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible' &&
+          phase === 'answering' && remainSec !== null) {
+        tick(true);
+      }
+    }
+    function stopTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+      if (typeof document !== 'undefined' && document.removeEventListener) {
+        document.removeEventListener('visibilitychange', onVisible);
+      }
+    }
+    if (remainSec !== null) {
+      timerId = setInterval(function () { tick(false); }, 1000);
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', onVisible);
+      }
+    }
+
+    // 沒開續做時，關掉或重新整理分頁會失去這次作答，先讓瀏覽器問一次。
+    function hasUnsavedAnswers() {
+      return phase === 'answering' && !opts.resumeKey && questions.some(isAnswered);
+    }
+    function onBeforeUnload(event) {
+      if (!hasUnsavedAnswers()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
 
     save();
     render();
-    return function () {
+    function cleanup() {
+      window.removeEventListener('beforeunload', onBeforeUnload);
       dismissPrompt();
-      submitted = true;
+      if (phase === 'answering') phase = 'closed';
       if (typeof document !== 'undefined' && document.__quizLightbox) document.__quizLightbox.close();
       clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
-      clearInterval(timerId);
-    };
+      stopTimer();
+    }
+    cleanup.hasUnsavedAnswers = hasUnsavedAnswers;
+    return cleanup;
   }
 
   return { mount: mount };
