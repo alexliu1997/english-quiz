@@ -22,7 +22,7 @@ function setup() {
     Date: {now: () => now},
     localStorage: {getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k)},
     setInterval(fn) { tick = fn; return 1; }, clearInterval() { tick = null; },
-    setTimeout() { return 1; }, clearTimeout() {}};
+    setTimeout(fn) { fn(); return 1; }, clearTimeout() {}};
   vm.runInNewContext(fs.readFileSync('exam.js', 'utf8'), context);
   return {win, store, advance(ms) { now += ms; },
     tick() { if (tick) tick(); }, visible() { if (visible) visible(); },
@@ -90,5 +90,18 @@ const questions = [{type:'single', id:'x', options:['a','b']}];
   assert.equal(withResume.hasUnsavedAnswers(), false);
   stop();
   assert.equal(stop.hasUnsavedAnswers(), false);
+}
+// 6. 手機叫出鍵盤造成的 resize 不重畫（填空框才不會失去焦點）；跨過 768 才重畫。
+{
+  const t = setup();
+  const root = element();
+  t.win.QuizExam.mount(root, {questions:[{type:'fill', id:'f'}]});
+  const first = root.innerHTML;
+  root.innerHTML = 'kept';
+  t.win.innerWidth = 380; t.win.resize();
+  assert.equal(root.innerHTML, 'kept');
+  t.win.innerWidth = 1024; t.win.resize();
+  assert.notEqual(root.innerHTML, 'kept');
+  assert.notEqual(first, root.innerHTML);
 }
 console.log('Timer PASS');

@@ -373,10 +373,18 @@ var next = el.querySelector('[data-next]');
       }
     }
 
+    // 版面只分寬（>768）和窄兩種；只有跨過這條線才重畫。
+    // 手機叫出鍵盤、捲動時網址列收合也會觸發 resize，重畫會讓填空框失去焦點、鍵盤被收起。
     var resizeTimer = null;
+    var lastWide = window.innerWidth > 768;
     function onResize() {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(render, 150);
+      resizeTimer = setTimeout(function () {
+        var wide = window.innerWidth > 768;
+        if (wide === lastWide) return;
+        lastWide = wide;
+        render();
+      }, 150);
     }
     window.addEventListener('resize', onResize);
 

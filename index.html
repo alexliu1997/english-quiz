@@ -255,7 +255,7 @@ function viewExam(exam) {
   app.innerHTML = head(V.examLabel(exam), 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
   bindHead();
   // 作答紀錄和考試清單同時抓：成卷清單要用它排「沒做過的在前」，
-  // 「選擇要過濾的試卷」也共用。抓失敗就照原順序、不標做過。
+  // 「選擇要過濾的考卷」也共用。抓失敗就照原順序、不標做過。
   var subsP = API.call('mySubmissions').catch(function () { return null; });
   API.call('listExams').then(function (data) {
     var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
@@ -308,12 +308,12 @@ function viewExam(exam) {
         '<div class="field"><span>過濾做過的題目</span><div class="checks">' +
           '<label><input type="checkbox" id="cExclude" checked>排除做過的題目</label>' +
           '<label><input type="checkbox" id="cRetry" checked>做錯的題目可以再出</label>' +
-          '</div><div class="row"><button class="btn" type="button" id="pickPapers">選擇要過濾的試卷</button>' +
-          '<span class="muted" id="pickInfo">做過的試卷全部過濾</span></div>' +
+          '</div><div class="row"><button class="btn" type="button" id="pickPapers">選擇要過濾的考卷</button>' +
+          '<span class="muted" id="pickInfo">做過的考卷全部過濾</span></div>' +
           '<div id="pickPanel" class="pick-panel" hidden></div></div>' +
         '<label class="field"><span>題數</span>' +
           '<input id="count" type="number" min="1" max="100" value="5"></label>' +
-        '<label class="field"><span>計時分鐘（開「計時倒數」時用）</span>' +
+        '<label class="field"><span>計時分鐘</span>' +
           '<input id="minutes" type="number" min="1" max="180" value="10"></label>' +
         '<button class="btn primary" id="compose">出題開始</button></div>';
 
@@ -400,19 +400,19 @@ function viewExam(exam) {
         : '電腦命題（' + s.questionIds.length + ' 題）';
     }
     function updatePickInfo() {
-      if (!doneList) { pickInfo.textContent = '做過的試卷全部過濾'; return; }
+      if (!doneList) { pickInfo.textContent = '做過的考卷全部過濾'; return; }
       var n = doneList.length;
       var kept = doneList.filter(function (s) { return keepIds.indexOf(s.id) !== -1; }).length;
-      pickInfo.textContent = !n ? '這個考試還沒有做過的試卷'
+      pickInfo.textContent = !n ? '這個考試還沒有做過的考卷'
         : kept ? '過濾 ' + (n - kept) + ' / ' + n + ' 份' : '做過的 ' + n + ' 份全部過濾';
     }
     function renderPicker() {
       if (!doneList.length) {
-        pickPanel.innerHTML = '<p class="muted">這個考試還沒有做過的試卷。</p>';
+        pickPanel.innerHTML = '<p class="muted">這個考試還沒有做過的考卷。</p>';
         return;
       }
       pickPanel.innerHTML =
-        '<p class="muted">勾選的試卷，題目不會再出現。</p>' +
+        '<p class="muted">勾選的考卷，題目不會再出現。</p>' +
         '<div class="pick-scroll"><table class="pick-table"><thead><tr>' +
           '<th><input type="checkbox" id="pickAll" aria-label="全選"></th>' +
           '<th>名稱</th><th>類型</th><th>分數</th><th>作答日</th></tr></thead><tbody>' +
@@ -614,7 +614,7 @@ function showPending() {
     : '交卷結果待確認。答案暫時只保留在這個頁面，請勿關閉或重新整理。';
   if (pending.paused) {
     notice = (pending.paused === 'VALIDATION'
-      ? '系統無法接受這份作答。請先聯絡老師確認試卷及作答權限，再重新確認交卷。'
+      ? '系統無法接受這份作答。請先聯絡老師確認考卷及作答權限，再重新確認交卷。'
       : '系統暫時無法確認交卷結果。請稍後重新確認，或聯絡老師。') +
       (pending.saved ? '答案已保留在本機。' : '答案只保留在這個頁面，請勿關閉或重新整理。');
   }
