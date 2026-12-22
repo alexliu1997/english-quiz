@@ -85,7 +85,7 @@ async function flow(kind) {
   const click = node('[data-submit]').click;
   click(); click();
   assert.equal(requests.length, 0);
-  node('button').onclick();
+  node('[data-cancel]').onclick();
   assert.equal(requests.length, 0);
   click();
   node('.primary').onclick();

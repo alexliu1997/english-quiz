@@ -29,7 +29,18 @@ var QuizAPI = (function () {
 
   function logout() { setToken(''); }
 
+  // 只讀資料的動作斷線時自動再試一次；交卷、註冊、指派等寫入動作不自動重送。
+  var READS = ['listExams', 'mySubmissions', 'getSubmission', 'getPaper',
+    'listStudents', 'listSubmissions', 'reviewPaper'];
   function call(action, params) {
+    return request(action, params).catch(function (e) {
+      if (e.code !== 'NETWORK' || e.timedOut || READS.indexOf(action) < 0) throw e;
+      return new Promise(function (resolve) { setTimeout(resolve, 700); })
+        .then(function () { return request(action, params); });
+    });
+  }
+
+  function request(action, params) {
     params = params || {};
     if (action === 'logout') { logout(); return Promise.resolve({}); }
     if (!baseUrl) return Promise.reject(new Error('尚未設定後端網址'));
@@ -48,30 +59,32 @@ var QuizAPI = (function () {
       body: JSON.stringify(body),
       signal: controller ? controller.signal : undefined
     }).then(function (res) {
+      return res.text().then(function (text) { return { status: res.status, text: text }; });
+    }).then(function (res) {
       if (timer) clearTimeout(timer);
-      return res.text().then(function (text) {
-        var data;
-        try { data = JSON.parse(text); }
-        catch (e) { throw new Error('後端回應不是 JSON（HTTP ' + res.status + '）'); }
-        if (!data || data.ok !== true) {
-          var msg = (data && data.error) || ('後端錯誤（HTTP ' + res.status + '）');
-          if (data && data.code === 'AUTH') {
-            setToken('');
-            if (typeof QuizAPI.onAuthError === 'function') QuizAPI.onAuthError(msg);
-          }
-          var err = new Error(msg);
-          err.code = data && data.code || 'SERVER';
-          throw err;
+      var text = res.text;
+      var data;
+      try { data = JSON.parse(text); }
+      catch (e) { throw new Error('後端回應不是 JSON（HTTP ' + res.status + '）'); }
+      if (!data || data.ok !== true) {
+        var msg = (data && data.error) || ('後端錯誤（HTTP ' + res.status + '）');
+        if (data && data.code === 'AUTH') {
+          setToken('');
+          if (typeof QuizAPI.onAuthError === 'function') QuizAPI.onAuthError(msg);
         }
-        if (action === 'login' && data.token) setToken(data.token);
-        delete data.ok;
-        return data;
-      });
+        var err = new Error(msg);
+        err.code = data && data.code || 'SERVER';
+        throw err;
+      }
+      if (action === 'login' && data.token) setToken(data.token);
+      delete data.ok;
+      return data;
     }, function (e) {
       if (timer) clearTimeout(timer);
       var connectionError = new Error(e && e.name === 'AbortError'
         ? '連線逾時，請檢查網路後再試' : '連不上後端，請檢查網路或後端網址');
       connectionError.code = 'NETWORK';
+      connectionError.timedOut = !!(e && e.name === 'AbortError');
       throw connectionError;
     });
   }

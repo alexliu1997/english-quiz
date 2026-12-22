@@ -4,35 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>老師頁</title>
-<link rel="stylesheet" href="exam.css?v=quiz261218b">
+<meta name="theme-color" content="#f6f2ea">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23203451'/%3E%3Cpath d='M6 15 26 7 19 26 15 18Z' fill='%23f7c86e'/%3E%3Cpath d='M15 18 26 7' stroke='%23203451' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script id="earlyTheme">
+// 畫面出現前先決定深淺色，避免閃一下白底
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('quizTheme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+}());
+</script>
+<link rel="stylesheet" href="exam.css?v=quiz261222a">
 <style>
 .review-tools label,.school-editor label{display:block;margin:10px 0}
-.review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:#fffefa;color:#203451;border:1px solid #938879;border-radius:8px}
-.paper-picker{margin:6px 0 10px;border:1px solid #938879;border-radius:8px;max-height:60dvh;overflow-y:auto}
-.paper-sec{border-bottom:1px solid #d8d0c4}
+.review-tools select,.school-editor select,.school-editor input,#steps select{font:inherit;max-width:100%;padding:8px;min-height:44px;background:var(--surface);color:var(--fg);border:1px solid var(--line2);border-radius:8px}
+.paper-picker{margin:6px 0 10px;border:1px solid var(--line2);border-radius:8px;max-height:60dvh;overflow-y:auto}
+.paper-sec{border-bottom:1px solid var(--line)}
 .paper-sec:last-child{border-bottom:none}
 .paper-sec summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;font-weight:600}
-.paper-pick{display:block;width:100%;min-height:44px;text-align:left;font:inherit;padding:8px 12px 8px 28px;background:none;border:none;border-top:1px solid #eee6da;color:inherit;cursor:pointer}
-.paper-pick[aria-pressed="true"]{background:#efe6d6;font-weight:700}
+.paper-pick{display:block;width:100%;min-height:44px;text-align:left;font:inherit;padding:8px 12px 8px 28px;background:none;border:none;border-top:1px solid var(--line);color:inherit;cursor:pointer}
+.paper-pick[aria-pressed="true"]{background:var(--accent-soft);font-weight:700}
 .paper-pick:disabled{opacity:.5;cursor:default}
 .paper-sec p{margin:8px 12px 8px 28px}
 #steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
 /* 檢討模式：上一題／跳題／下一題固定在畫面下方，題目照常捲動 */
 #steps.review-steps{position:sticky;bottom:0;z-index:5;justify-content:center;
   margin:16px 0 0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));
-  background:#fffefa;border-top:1px solid #d8d0c4;box-shadow:0 -4px 12px rgba(32,52,81,.08)}
+  background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(32,52,81,.08)}
 #steps.review-steps:empty{display:none}
 .review-steps .btn,.review-steps select{min-height:44px}
 #reviewBody{scroll-margin-top:12px}
 html:has(.review-steps:not(:empty)){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
+<link rel="stylesheet" href="ui.css?v=quiz261222a">
 </head>
 <body>
-<div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261218b"></script>
-<script src="api-client.js"></script>
-<script src="mock-api.js?v=quiz261218b"></script>
-<script src="result-view.js?v=quiz261218b"></script>
+<main id="app" class="app"></main>
+<script src="ui.js?v=quiz261222a"></script>
+<script src="image-manifest.js?v=quiz261222a"></script>
+<script src="view-utils.js?v=quiz261222a"></script>
+<script src="api-client.js?v=quiz261222a"></script>
+<script src="mock-api.js?v=quiz261222a"></script>
+<script src="result-view.js?v=quiz261222a"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -65,12 +82,12 @@ function head(title, nav) {
   var u = user();
   return '<div class="app-head"><h1>' + V.esc(title) + '</h1>' +
     (u ? '<span class="muted">' + V.esc(u.name) + '（' + V.esc(u.account) + '）</span>' +
-      '<button class="btn" id="logout">登出</button>' : '') + '</div>' +
+      '<button class="btn" id="logout">登出</button>' : '') + (ui('themeButton') || '') + '</div>' +
     (u && nav !== false
       ? '<nav class="app-nav">' +
-        '<a href="#students" class="' + (nav === 'students' ? 'on' : '') + '">學生列表</a>' +
-        '<a href="#records" class="' + (nav === 'records' ? 'on' : '') + '">作答紀錄</a>' +
-        '<a href="#review" class="' + (nav === 'review' ? 'on' : '') + '">檢討模式</a>' +
+        '<a href="#students" class="' + (nav === 'students' ? 'on" aria-current="page' : '') + '">學生列表</a>' +
+        '<a href="#records" class="' + (nav === 'records' ? 'on" aria-current="page' : '') + '">作答紀錄</a>' +
+        '<a href="#review" class="' + (nav === 'review' ? 'on" aria-current="page' : '') + '">檢討模式</a>' +
         '</nav>' : '');
 }
 function bindHead() {
@@ -79,30 +96,44 @@ function bindHead() {
     API.logout(); setUser(null); location.hash = '#login';
   });
 }
-function showError(el, e) {
-  el.innerHTML = '<div class="error">' + V.esc(e.message || e) + '</div>';
+// 介面效果在 ui.js；沒載入時安靜略過，功能照常
+function ui(name) {
+  var U = window.QuizUI;
+  if (U && U[name]) return U[name].apply(U, Array.prototype.slice.call(arguments, 1));
+}
+function loading(kind) {
+  return ui('loading', kind) || '<p class="muted" role="status">載入中…</p>';
+}
+function showError(el, e, retry) {
+  el.innerHTML = '<div class="error" role="alert"><span class="grow">' + V.esc(e.message || e) + '</span>' +
+    (retry ? '<button type="button" class="btn btn-sm" data-retry>再試一次</button>' : '') + '</div>';
+  if (retry) el.querySelector('[data-retry]').addEventListener('click', retry);
 }
 
 // ---------- 登入（老師專用） ----------
 function viewLogin() {
   app.innerHTML = head('老師頁', false) +
-    '<div class="card"><h2>老師登入</h2><div id="msg"></div>' +
+    '<form id="loginForm" class="card login-card" novalidate><h2>老師登入</h2><div id="msg"></div>' +
     '<label class="field"><span>帳號</span><input id="account" autocomplete="username"></label>' +
     '<label class="field"><span>密碼</span><input id="password" type="password" autocomplete="current-password"></label>' +
     (!MOCK && params.get('api') === null && !DEFAULT_API
       ? '<label class="field"><span>後端網址（Apps Script）</span><input id="apiUrl" value="' +
         V.esc(params.get('api') || localStorage.getItem('quizApiUrl') || '') + '"></label>' : '') +
-    '<button class="btn primary" id="submit">登入</button>' +
+    '<button type="submit" class="btn primary" id="submit">登入</button>' +
     (MOCK ? '<p class="muted">假後端模式（?mock=1）：老師 teacher01 / 123456。</p>' : '') +
-    '</div>';
-  document.getElementById('submit').addEventListener('click', function () {
+    '</form>';
+  document.getElementById('loginForm').addEventListener('submit', function (event) {
+    event.preventDefault();
     var msg = document.getElementById('msg');
     var apiField = document.getElementById('apiUrl');
     if (!MOCK && apiField) API.init(apiField.value.trim());
-    API.call('login', {
+    msg.innerHTML = '';
+    var work = API.call('login', {
       account: document.getElementById('account').value.trim(),
       password: document.getElementById('password').value
-    }).then(function (data) {
+    });
+    ui('busy', document.getElementById('submit'), work);
+    work.then(function (data) {
       if (data.role !== 'teacher') {
         API.logout();
         showError(msg, new Error('這個帳號不是老師，無法使用老師頁'));
@@ -131,8 +162,8 @@ function categoryReport(exams) {
 
 function viewStudents() {
   app.innerHTML = head('學生列表', 'students') +
-    '<button class="btn" id="checkCategories">檢查考卷分類</button><p role="status" id="categoryReport"></p>' +
-    '<div id="msg"></div><div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+    '<div id="msg"></div><div id="body">' + loading('list') + '</div>' +
+    '<div class="row tools"><button class="btn" id="checkCategories">檢查考卷分類</button><p role="status" id="categoryReport" class="grow muted"></p></div>';
   bindHead();
   var check = document.getElementById('checkCategories');
   var report = document.getElementById('categoryReport');
@@ -153,34 +184,48 @@ function viewStudents() {
       return;
     }
 document.getElementById('body').innerHTML =
-      '<div class="card"><div class="table-wrap"><table class="students"><thead><tr>' +
+      '<div class="card">' + (students.length > 5
+        ? '<label class="field"><span>找學生</span><input type="search" id="findStudent" placeholder="輸入姓名或帳號"></label>' : '') +
+      '<div class="table-wrap"><table class="students"><thead><tr>' +
       '<th>姓名</th><th>帳號</th>' +
       EXAMS.map(function (e) { return '<th>' + V.esc(e) + '</th>'; }).join('') +
       '<th></th></tr></thead><tbody>' +
       students.map(function (s) {
-        return '<tr><td>' + V.esc(s.name) + '</td><td>' + V.esc(s.account) + '</td>' +
+        return '<tr data-find="' + V.esc((s.name + ' ' + s.account).toLowerCase()) + '"><td class="who">' + V.esc(s.name) + '</td><td class="acct">' + V.esc(s.account) + '</td>' +
           EXAMS.map(function (exam) {
-            return '<td><input type="checkbox" data-account="' + V.esc(s.account) +
+            return '<td class="pick" data-label="' + V.esc(exam) + '"><input type="checkbox" class="switch" data-account="' + V.esc(s.account) +
               '" data-exam="' + V.esc(exam) + '"' +
               (s.exams.indexOf(exam) !== -1 ? ' checked' : '') +
               ' aria-label="' + V.esc(s.name + ' ' + exam) + '"></td>';
           }).join('') +
-          '<td><button class="btn" data-reset="' + V.esc(s.account) +
+          '<td class="act"><button class="btn" data-reset="' + V.esc(s.account) +
           '" data-name="' + V.esc(s.name) + '">重設密碼</button></td></tr>';
       }).join('') +
       '</tbody></table></div>' +
       '<p class="muted">勾選即指派、取消勾選即取消，立即生效。</p></div>';
 
+    var find = document.getElementById('findStudent');
+    if (find) find.addEventListener('input', function () {
+      var text = find.value.trim().toLowerCase();
+      app.querySelectorAll('tr[data-find]').forEach(function (row) {
+        row.hidden = row.getAttribute('data-find').indexOf(text) < 0;
+      });
+    });
     app.querySelectorAll('input[type=checkbox][data-exam]').forEach(function (box) {
       box.addEventListener('change', function () {
         var account = box.getAttribute('data-account');
         var exam = box.getAttribute('data-exam');
         box.disabled = true;
         API.call(box.checked ? 'assign' : 'unassign', { account: account, exam: exam })
-          .then(function () { box.disabled = false; })
+          .then(function () {
+            box.disabled = false;
+            var name = box.closest('tr').querySelector('.who').textContent;
+            ui('toast', box.checked ? '已指派' + exam + '給' + name : '已取消' + name + '的' + exam, 'ok');
+          })
           .catch(function (e) {
             box.checked = !box.checked; // 失敗就還原勾選狀態
             box.disabled = false;
+            ui('toast', '沒有存成功，已還原：' + (e.message || e), 'error');
             showError(document.getElementById('msg'), e);
           });
       });
@@ -189,23 +234,27 @@ document.getElementById('body').innerHTML =
       btn.addEventListener('click', function () {
         var account = btn.getAttribute('data-reset');
         var name = btn.getAttribute('data-name');
-        if (!window.confirm('確定要重設 ' + name + '（' + account + '）的密碼嗎？' +
-            '舊密碼和目前登入都會失效。')) return;
-        API.call('resetPassword', { account: account }).then(function (data) {
+        var question = '確定要重設 ' + name + '（' + account + '）的密碼嗎？舊密碼和目前登入都會失效。';
+        (ui('confirm', question, '重設密碼') || Promise.resolve(window.confirm(question))).then(function (yes) {
+          if (!yes) return;
+          var work = API.call('resetPassword', { account: account });
+          ui('busy', btn, work);
+          return work.then(function (data) {
           document.getElementById('msg').innerHTML =
-            '<div class="notice">' + V.esc(name) + '（' + V.esc(account) +
+            '<div class="notice" role="alert">' + V.esc(name) + '（' + V.esc(account) +
             '）的新密碼是 <strong>' + V.esc(data.password) +
             '</strong>，請抄下給學生，這個密碼只顯示這一次。</div>';
           window.scrollTo(0, 0);
+          });
         }).catch(function (e) { showError(document.getElementById('msg'), e); });
       });
     });
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+  }).catch(function (e) { showError(document.getElementById('body'), e, render); });
 }
 
 // ---------- 作答紀錄：依學生篩選 ----------
 function viewRecords(filterAccount) {
-  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head('作答紀錄', 'records') + '<div id="body">' + loading('list') + '</div>';
   bindHead();
   Promise.all([
     API.call('listStudents'),
@@ -223,7 +272,7 @@ function viewRecords(filterAccount) {
           V.esc(s.name) + '（' + V.esc(s.account) + '）</option>';
       }).join('') + '</select></label>' +
       (list.length ? list.map(function (s) {
-        return '<div class="list-item"><div class="grow"><strong>' +
+        return '<div class="list-item">' + V.scorePill(s) + '<div class="grow"><strong>' +
           V.esc(names[s.account] || s.account) + '</strong>・' + V.esc(s.exam) + ' ' +
           V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + ' 分' +
           '<div class="muted">' + V.fmtDate(s.submittedAt) + '・' +
@@ -235,7 +284,7 @@ function viewRecords(filterAccount) {
       location.hash = e.target.value
         ? '#records/' + encodeURIComponent(e.target.value) : '#records';
     });
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+  }).catch(function (e) { showError(document.getElementById('body'), e, render); });
 }
 
 // ---------- 檢討 / 列印 ----------
@@ -243,14 +292,25 @@ function viewRecord(id) {
   app.innerHTML = head('檢討', 'records') +
     '<div class="row no-print" style="margin-bottom:14px">' +
     '<a class="btn" href="#records">回紀錄列表</a>' +
-    '<button class="btn primary" id="print">列印／存 PDF</button></div>' +
-    '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+    '<button class="btn primary" id="print" disabled>列印／存 PDF</button>' +
+    '<span class="muted">選「只看沒答對」再列印，PDF 就只有那些題目。</span></div>' +
+    '<div id="body">' + loading('result') + '</div>';
   bindHead();
-  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('print').addEventListener('click', function () {
+    var btn = this;
+    if (!window.QuizUI) { window.print(); return; }
+    ui('busy', btn, ui('printWhenReady', document.getElementById('body'), btn.getAttribute('data-name')));
+  });
   API.call('getSubmission', { id: id }).then(function (data) {
     window.QuizResult.render(document.getElementById('body'), data.submission,
       { printable: true });
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+    var s = data.submission;
+    var btn = document.getElementById('print');
+    btn.disabled = false;
+    // 存 PDF 時的預設檔名，例如「王小明 會考 2026-12-22」
+    btn.setAttribute('data-name', [s.name || s.account, s.exam,
+      V.fmtDate(s.submittedAt).slice(0, 10).replace(/\//g, '-')].filter(Boolean).join(' '));
+  }).catch(function (e) { showError(document.getElementById('body'), e, render); });
 }
 
 // ---------- 路由 ----------
@@ -490,7 +550,7 @@ function viewReview() {
     else if (firstSchool) { paper.value = firstSchool.papers[0].id; student.value = firstSchool.account; }
     if (paper.value) { markPicked(); request(false); }
     else feedback.textContent = '尚無考卷。';
-  }).catch(function (e) { showError(feedback, e); });
+  }).catch(function (e) { showError(feedback, e, viewReview); });
 }
 
 function render() {
@@ -510,8 +570,24 @@ function render() {
   else if (hash.indexOf('#record/') === 0) viewRecord(decodeURIComponent(hash.slice(8)));
   else viewStudents();
 }
-window.addEventListener('hashchange', render);
+// 檢討模式用鍵盤 ← → 換題（正在選單或輸入框裡時不攔）
+document.addEventListener('keydown', function (e) {
+  if (location.hash !== '#review' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;
+  var id = e.key === 'ArrowRight' ? 'next' : e.key === 'ArrowLeft' ? 'prev' : '';
+  var btn = id && document.getElementById(id);
+  if (!btn || btn.disabled) return;
+  e.preventDefault();
+  btn.click();
+});
+
+window.addEventListener('hashchange', function () {
+  var U = window.QuizUI;
+  if (!U) { render(); return; }
+  U.transition(function () { render(); U.arrive('老師頁'); });
+});
 render();
+ui('arrive', '老師頁');
 </script>
 </body>
 </html>

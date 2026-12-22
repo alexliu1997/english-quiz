@@ -101,6 +101,39 @@ var QuizView = (function () {
     });
   }
 
+  // 選項「(A) go」-> {key:'A', text:'go'}；沒寫代號就照順序給 A、B、C…
+  function optionParts(option, index) {
+    var text = String(option === null || option === undefined ? '' : option);
+    var m = text.match(/^\s*[(（]([A-Za-z])[)）]\s*/);
+    var rest = m ? text.slice(m[0].length) : text;
+    return { key: m ? m[1].toUpperCase() : String.fromCharCode(65 + index), text: rest || text };
+  }
+
+  // 題目圖片。image-manifest.js 有這張圖時：先給尺寸（載入時版面不跳動）、優先用較小的 WebP；
+  // 沒有登記的新圖就照原網址顯示。
+  function imageInfo(src) {
+    var table = typeof window !== 'undefined' && window.QuizImages;
+    var m = table && String(src).match(/(?:^|\/)(images\/(?:papers\/)?[^\/?#]+\.png)$/);
+    return (m && Object.prototype.hasOwnProperty.call(table, m[1]) && table[m[1]]) || null;
+  }
+  function webpOf(src) {
+    var info = imageInfo(src);
+    return info && info[2] ? String(src).replace(/\.png$/, '.webp') : '';
+  }
+  function imageHtml(src, alt, cls, lazy) {
+    var info = imageInfo(src), webp = webpOf(src);
+    var img = '<img' + (cls ? ' class="' + cls + '"' : '') + ' alt="' + esc(alt) + '" src="' + esc(src) +
+      '" tabindex="0" role="button" decoding="async"' + (lazy ? ' loading="lazy"' : '') +
+      (info ? ' width="' + info[0] + '" height="' + info[1] + '"' : '') + ' data-zoom="' + esc(src) + '">';
+    return webp ? '<picture><source type="image/webp" srcset="' + esc(webp) + '">' + img + '</picture>' : img;
+  }
+
+  // 得分率小標籤（紀錄清單用）
+  function scorePill(s) {
+    var n = pct(s.score, s.maxScore);
+    return '<span class="score-pill ' + (n >= 80 ? 'high' : n >= 60 ? 'mid' : 'low') + '" style="--p:' + n + '%">' + n + '%</span>';
+  }
+
   // 作答紀錄依 submittedAt 由新到舊（不改原陣列）
   function sortSubmissions(list) {
     return (list || []).slice().sort(function (a, b) {
@@ -180,7 +213,7 @@ var QuizView = (function () {
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', alt || '放大圖片');
-      box.innerHTML = '<img class="qz-lightbox-img" src="' + esc(src) + '" alt="' + esc(alt || '') +
+      box.innerHTML = '<img class="qz-lightbox-img" src="' + esc(webpOf(src) || src) + '" alt="' + esc(alt || '') +
         '"><button type="button" class="qz-lightbox-x" aria-label="關閉">×</button>';
       box.addEventListener('cancel', function (event) {
         event.preventDefault();
@@ -263,7 +296,8 @@ var QuizView = (function () {
   return {
     reviewSections: reviewSections,
     setupLightbox: setupLightbox,
-    examLabel: examLabel,
+    examLabel: examLabel, optionParts: optionParts,
+    imageHtml: imageHtml, webpOf: webpOf, scorePill: scorePill,
     orderPapers: orderPapers, paperCategory: paperCategory,
     esc: esc, splitGlossary: splitGlossary, fmtClock: fmtClock, fmtDate: fmtDate, pct: pct,
 bySkillRows: bySkillRows, answerText: answerText, answerLines: answerLines,

@@ -37,7 +37,7 @@ vm.runInNewContext(fs.readFileSync('exam.js','utf8'),context);
 const root=element();
 root.querySelector = k => k === "[data-submit]" ? (root[k] ||= element()) : null;
 const cleanup=win.QuizExam.mount(root,{timer:{enabled:true,minutes:1/60},questions:[{type:'single',id:'x',options:['a']}],onSubmit(){sent++;}});
-for(const cancel of [()=>modal.cancel({preventDefault(){}}),()=>modal.click({target:modal}),()=>modal.button.onclick()]){
+for(const cancel of [()=>modal.cancel({preventDefault(){}}),()=>modal.click({target:modal}),()=>modal['[data-cancel]'].onclick()]){
   root['[data-submit]'].click();
   assert(modal.open);
   cancel();
@@ -81,11 +81,11 @@ for (const mode of ['no showModal', 'no close', 'showModal throws', 'close throw
     // 視窗有開；按「再檢查一下」時 close() 拋錯，視窗仍要移除，之後還能再開
     assert(modal.open);
     const first = modal;
-    modal.button.onclick();
+    modal['[data-cancel]'].onclick();
     assert(first.removed);
     root['[data-submit]'].click();
     assert(modal !== first && modal.open);
-    modal.button.onclick();
+    modal['[data-cancel]'].onclick();
     assert(modal.removed);
   }
   accept = true;
