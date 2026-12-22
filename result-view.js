@@ -154,7 +154,7 @@ var QuizResult = (function () {
     if (skillRows.length) {
       var chart = opts.printable ? '' : radar(skillRows);
       var weak = skillRows.find(function (r) { return r.max > 0 && r.percent < 100 && r.skill !== '未分類'; });
-      head += '<h3>能力分數</h3>' + (weak && !opts.printable ?
+      head += '<h2>能力分數</h2>' + (weak && !opts.printable ?
         '<p class="tip">下次練習建議優先加強「' + V.esc(weak.skill) + '」。</p>' : '') +
         '<div class="distribution">' + (chart ? '<div>' + chart + '<p class="skill-key">從頂端順時針依序為 ' +
           skillRows.map(function (r,i) { return (i+1) + ' ' + V.esc(r.skill); }).join('、') + '</p></div>' : '') + '<div>' + skillRows.map(function (row, i) {

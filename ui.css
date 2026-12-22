@@ -303,6 +303,99 @@ img[data-zoom]:not(.is-loaded){background:var(--line)}
   table.students .act .btn{width:100%}
 }
 
+/* ---- 尺寸規範（Material 3）：只管大小、間距、字級，不管配色與造型 ----
+   按得到的東西至少 48px；間距只用 4、8、12、16、24、32、48；小字不低於 12px。 */
+@media screen{
+  body{line-height:1.5}
+
+  /* 觸控目標 */
+  .btn,.btn.btn-sm,.paper-row .btn.btn-sm,.qe-btn,.app-nav a,.seg button,.icon-btn,.paper-pick,.paper-sec summary,.qr details summary,.qe-picker summary,
+  .field input:not([type=checkbox]),.field select,.qe-fill,.qe-match-row select,.qe-opt,.trend a,.switches label,.compose .checks label,
+  .folio article .field input,.review-tools select,.school-editor :is(select,input),#steps select,.review-steps .btn,.qe-confirm button{min-height:48px}
+  .btn,.app-nav a{display:inline-flex;align-items:center;justify-content:center}
+  .icon-btn{display:inline-grid;width:48px;height:48px}
+  .folio article .row a,#recent>a{display:flex;align-items:center;justify-content:center;min-height:48px}
+  #recent>a{display:inline-flex}
+  .pw #peek{right:0;bottom:0;min-width:48px;min-height:48px}
+  .stepper .btn{flex-basis:48px}
+  .qe-font{min-width:48px}
+  .two{grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));gap:16px}
+  /* 開關、題號看起來不變大，可按範圍往外延伸到 48px */
+  .switch::after{content:'';position:absolute;inset:-11px -2px}
+  .qr-dot{position:relative;min-width:40px;height:40px}
+  .qr-dot::before,.qe-left .qe-num::before{content:'';position:absolute;inset:-4px}
+  .qr-map,.qe-left{gap:8px}
+  .qe-left .qe-num{min-width:40px;height:40px;min-height:40px}
+  .qe-left{padding:4px 4px 12px}
+
+  /* 字級 */
+  .app-head h1{font-size:22px;line-height:28px}
+  .card h2,#body>h2,.qr-head h2{font-size:22px;line-height:28px}
+  .paper-group{font-size:16px;line-height:24px;margin:16px 0 8px}
+  .subject strong{font-size:24px;line-height:32px}
+  .paper-meta,.qe-keys,.trend a,.qr-badge,.qr-tag{font-size:14px;line-height:20px}
+  .qe-head h1{font-size:22px;line-height:28px}
+
+  /* 間距 */
+  .app{padding:24px 16px 48px}
+  .card,.qr-head,.qr-q{padding:16px;margin-bottom:16px}
+  .subjects>.card{margin-bottom:0}
+  .qr-passage{padding:8px 16px;margin-bottom:16px}
+  .app-nav{margin-bottom:16px}
+  .list-item{gap:16px;padding:16px 0}
+  .qr-tools{gap:16px;margin:0 0 16px}
+  .qr-opts{margin:16px 0 4px}
+  .qr-opt{padding:8px 12px;gap:8px 12px}
+  .qr-explain,.tip{padding:12px 16px}
+  .qr-tally{gap:8px;margin-top:16px}
+  .qr-tally span{padding:8px 12px}
+  .qr-badge{padding:4px 12px}
+  .paper-row{gap:12px}
+}
+@media screen and (pointer:coarse),screen and (max-width:1024px){
+  .qe-num::before{content:'';position:absolute;inset:-4px}
+}
+/* 滑鼠操作的寬螢幕：34 題仍排在一排，題號比原本好點 */
+@media screen and (min-width:1025px) and (pointer:fine){
+  .qe-num{min-width:32px;height:32px;font-size:14px}
+}
+@media screen and (min-width:600px){
+  .app{padding-inline:24px}
+  .app-head h1{font-size:24px;line-height:32px}
+  .card,.qr-head,.qr-q{padding:24px}
+  .qr-passage{padding:16px 24px}
+  .card,.qr-head,.qr-q,.qr-passage,.subjects{margin-bottom:24px}
+  .subjects,.exam-grid{gap:24px}
+}
+@media screen and (min-width:1000px){.exam-grid>*{margin:0}}
+@media screen and (max-width:899px){
+  .review-tools label{display:grid;gap:4px}
+}
+@media screen and (min-width:769px){
+  .app:has(#examMount){padding-block:16px}
+  .app:has(#examMount) .app-head{min-height:48px}
+  .app:has(#examMount) .app-nav{margin:-48px 0 8px;min-height:48px}
+  .app:has(#examMount) .qe-pane{padding:24px}
+}
+@media screen and (max-width:768px){
+  .app:has(#examMount){padding:8px}
+  .app:has(#examMount) .app-nav,.app:has(#examMount) .app-head{gap:8px}
+  .qe{padding-inline:8px}
+  .qe-head{gap:8px}
+  .qe-head h1{font-size:16px;line-height:24px}
+  .qe-picker .qe-nums{padding:8px}
+  .qe-opt{padding:8px 12px;gap:12px}
+  .qe .qe-foot{gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .qe-foot .qe-btn{min-height:48px;font-size:14px}
+}
+/* 登入頁手機版的英文小標與副標原本只有 9–11px */
+@media screen and (max-width:680px){
+  .folio :is(header,.cover,article)>small,.folio .cover>p{font-size:12px}
+  .folio header :is(b,small){white-space:nowrap}
+  .folio .cover small{letter-spacing:0}
+}
+@media screen and (max-width:359px){.folio header small{letter-spacing:0}}
+
 /* ---- 動畫（系統設定「減少動態效果」時全部關掉） ---- */
 @media screen and (prefers-reduced-motion:no-preference){
   @keyframes rise{from{opacity:0;transform:translateY(14px)}}
@@ -396,6 +489,7 @@ img[data-zoom]:not(.is-loaded){background:var(--line)}
   .app-nav,.app-head,.no-print,.qr-tools{display:none !important}
   .qr-head,.qr-q,.qr-passage{box-shadow:none;border:0;border-bottom:1px solid #ccc;border-radius:0;padding:9px 0;margin:0}
   .qr-head{border-bottom:2px solid #203451}
+  .qr-head h2{font-size:1.17em;margin:1em 0}
   .qr-score{font-size:26pt}
   .qr-score .qr-ring{display:none}
   .qr-q{break-inside:avoid}
