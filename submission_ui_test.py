@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         if case == 'reload':
             page.uncheck('#prefResume')
         if case == 'storage':
-            page.evaluate("Storage.prototype.setItem=()=>{throw Error('quota')}")
+            page.evaluate("() => { Storage.prototype.setItem = () => { throw Error('quota') } }")
         page.locator('[data-paper]').first.click()
         page.wait_for_selector('[data-submit]')
         if case == 'storage':

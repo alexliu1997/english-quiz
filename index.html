@@ -4,7 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題練習</title>
-<link rel="stylesheet" href="exam.css?v=quiz261218b">
+<meta name="theme-color" content="#f6f2ea">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23203451'/%3E%3Cpath d='M6 15 26 7 19 26 15 18Z' fill='%23f7c86e'/%3E%3Cpath d='M15 18 26 7' stroke='%23203451' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script id="earlyTheme">
+// 畫面出現前先決定深淺色，避免閃一下白底
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('quizTheme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+}());
+</script>
+<link rel="preload" as="image" href="folio.webp?v=a701c41c" fetchpriority="high">
+<link rel="stylesheet" href="exam.css?v=quiz261222a">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -69,14 +84,17 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
   .folio article .row{gap:6px}
 }
 </style>
+<link rel="stylesheet" href="ui.css?v=quiz261222a">
 </head>
 <body>
-<div id="app" class="app"></div>
-<script src="view-utils.js?v=quiz261218b"></script>
-<script src="api-client.js"></script>
-<script src="mock-api.js"></script>
-<script src="exam.js?v=quiz261218b"></script>
-<script src="result-view.js?v=quiz261218b"></script>
+<main id="app" class="app"></main>
+<script src="ui.js?v=quiz261222a"></script>
+<script src="image-manifest.js?v=quiz261222a"></script>
+<script src="view-utils.js?v=quiz261222a"></script>
+<script src="api-client.js?v=quiz261222a"></script>
+<script src="mock-api.js?v=quiz261222a"></script>
+<script src="exam.js?v=quiz261222a"></script>
+<script src="result-view.js?v=quiz261222a"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -90,6 +108,18 @@ API.init(params.get('api') || DEFAULT_API);
 
 var app = document.getElementById('app');
 var session = null; // 作答中的卷子 {title, exam, mode, paperId, questions, passages, minutes}
+
+// 讀過的清單先留在記憶體（關掉或重新整理就沒了）：換頁時立刻有畫面，首頁仍會在背景更新。
+var cache = {};
+function fetchList(action, maxAgeMs) {
+  var hit = cache[action];
+  if (hit && maxAgeMs && Date.now() - hit.at < maxAgeMs) return Promise.resolve(hit.data);
+  var box = cache; // 途中登出或換帳號時 cache 會換成新的，舊回應不會寫進去
+  return API.call(action).then(function (data) {
+    box[action] = { at: Date.now(), data: data };
+    return data;
+  });
+}
 
 function user() {
   try { return JSON.parse(localStorage.getItem('quizUser') || 'null'); }
@@ -113,6 +143,7 @@ var expired = false, heldAttempt = null;
 API.onAuthError = function () {
   expired = true;
   if (pending) heldAttempt = pending;
+  cache = {};
   setUser(null);
   if (location.hash !== '#login') location.hash = '#login';
   else render();
@@ -122,66 +153,100 @@ function head(title, nav) {
   var u = user();
   return '<div class="app-head"><h1>' + V.esc(title) + '</h1>' +
     (u ? '<span class="muted">' + V.esc(u.name) + '（' + V.esc(u.account) + '）</span>' +
-      '<button class="btn" id="logout">登出</button>' : '') + '</div>' +
+      '<button class="btn" id="logout">登出</button>' : '') + (ui('themeButton') || '') + '</div>' +
     (u && nav !== false
       ? '<nav class="app-nav">' +
-        '<a href="#home" class="' + (nav === 'home' ? 'on' : '') + '">首頁</a>' +
-        '<a href="#records" class="' + (nav === 'records' ? 'on' : '') + '">我的紀錄</a>' +
+        '<a href="#home" class="' + (nav === 'home' ? 'on" aria-current="page' : '') + '">首頁</a>' +
+        '<a href="#records" class="' + (nav === 'records' ? 'on" aria-current="page' : '') + '">我的紀錄</a>' +
         '</nav>' : '');
 }
 function bindHead() {
   var btn = document.getElementById('logout');
   if (btn) btn.addEventListener('click', function () {
-    API.logout(); setUser(null); location.hash = '#login';
+    API.logout(); setUser(null); cache = {}; location.hash = '#login';
   });
 }
-function showError(el, e) {
-  el.innerHTML = '<div class="error">' + V.esc(e.message || e) + '</div>';
+// 介面效果在 ui.js；沒載入時安靜略過，功能照常
+function ui(name) {
+  var U = window.QuizUI;
+  if (U && U[name]) return U[name].apply(U, Array.prototype.slice.call(arguments, 1));
+}
+function loading(kind) {
+  return ui('loading', kind) || '<p class="muted" role="status">載入中…</p>';
+}
+function showError(el, e, retry) {
+  el.innerHTML = '<div class="error" role="alert"><span class="grow">' + V.esc(e.message || e) + '</span>' +
+    (retry ? '<button type="button" class="btn btn-sm" data-retry>再試一次</button>' : '') + '</div>';
+  if (retry) el.querySelector('[data-retry]').addEventListener('click', retry);
 }
 
 // ---------- 登入 / 註冊 ----------
 function viewLogin(mode) {
   mode = mode || 'login';
-  app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small></header>' +
-    '<main class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp?v=a701c41c" alt=""></div></div>' +
+  app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small>' + (ui('themeButton') || '') + '</header>' +
+    '<div class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp?v=a701c41c" alt=""></div></div>' +
     '<article><small>' + (mode === 'login' ? 'SIGN IN' : 'REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
       (heldAttempt && !heldAttempt.saved ? '請勿關閉或重新整理此頁面。' : '') + '</p>' : '') +
-    '<div id="msg"></div>' +
+    '<form id="loginForm" novalidate><div id="msg"></div>' +
     (mode === 'register'
       ? '<label class="field"><span>姓名</span><input id="name" autocomplete="name"></label>' : '') +
-    '<label class="field"><span>帳號</span><input id="account" autocomplete="username"></label>' +
-    '<label class="field"><span>密碼</span><input id="password" type="password" autocomplete="' +
-      (mode === 'login' ? 'current-password' : 'new-password') + '"></label>' +
+    '<label class="field"><span>帳號' + (mode === 'register' ? '（3–20 個小寫英文、數字或底線）' : '') +
+      '</span><input id="account" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>' +
+    '<div class="field pw"><label for="password"><span>密碼' + (mode === 'register' ? '（至少 6 個字）' : '') +
+      '</span></label><input id="password" type="password" autocomplete="' +
+      (mode === 'login' ? 'current-password' : 'new-password') +
+      '"><button type="button" id="peek" aria-pressed="false" aria-label="顯示密碼">顯示</button></div>' +
     (!MOCK && params.get('api') === null && !DEFAULT_API
       ? '<label class="field"><span>後端網址（Apps Script）</span><input id="apiUrl" value="' +
         V.esc(params.get('api') || localStorage.getItem('quizApiUrl') || '') + '"></label>' : '') +
-    '<div class="row"><button class="btn primary" id="submit">' +
+    '<div class="row"><button type="submit" class="btn primary" id="submit">' +
       (mode === 'login' ? '登入' : '註冊') + '</button>' +
       '<a href="#' + (mode === 'login' ? 'register' : 'login') + '">' +
       (mode === 'login' ? '還沒有帳號？註冊' : '已有帳號？登入') + '</a></div>' +
     (MOCK ? '<p class="muted">假後端模式（?mock=1）：學生 student01 / 123456、' +
       '老師請開 teacher.html 用 teacher01 / 123456。新註冊的學生還沒被指派考試，' +
       '登入後會看到「請等老師開通」。</p>' : '') +
-    '</article></main></div>';
-  document.getElementById('submit').addEventListener('click', function () {
+    '</form></article></div></div>';
+  var peek = document.getElementById('peek');
+  peek.addEventListener('click', function () {
+    var field = document.getElementById('password');
+    var show = field.type === 'password';
+    field.type = show ? 'text' : 'password';
+    peek.textContent = show ? '隱藏' : '顯示';
+    peek.setAttribute('aria-pressed', String(show));
+  });
+  var signingIn = false;
+  document.getElementById('loginForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (signingIn) return;
     var msg = document.getElementById('msg');
     var apiField = document.getElementById('apiUrl');
     if (!MOCK && apiField) { scope = apiField.value.trim(); API.init(scope); }
-var account = document.getElementById('account').value.trim();
+    var account = document.getElementById('account').value.trim();
     var password = document.getElementById('password').value;
+    var problem = !account || !password ? '請輸入帳號和密碼'
+      : mode !== 'register' ? ''
+      : !document.getElementById('name').value.trim() ? '請填寫姓名'
+      : !/^[a-z0-9_]{3,20}$/.test(account) ? '帳號需為 3–20 字小寫英數或底線'
+      : password.length < 6 ? '密碼至少 6 字' : '';
+    if (problem) { showError(msg, new Error(problem)); return; }
+    msg.innerHTML = '';
+    signingIn = true;
     var work = mode === 'register'
       ? API.call('register', {
           account: account, password: password,
           name: document.getElementById('name').value.trim()
         }).then(function () { return API.call('login', { account: account, password: password }); })
       : API.call('login', { account: account, password: password });
+    ui('busy', document.getElementById('submit'), work);
     work.then(function (data) {
       expired = false;
+      cache = {};
       setUser({ account: data.account, name: data.name, role: data.role });
       location.hash = '#home';
-    }).catch(function (e) { showError(msg, e); });
+    }).catch(function (e) { signingIn = false; showError(msg, e); });
   });
 }
 
@@ -206,14 +271,31 @@ function trend(list) {
 }
 
 function viewHome() {
-  app.innerHTML = head('首頁', 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head('首頁', 'home') + '<div id="body">' + loading('home') + '</div>';
   bindHead();
-  API.call('listExams').then(function (data) {
+  var body = document.getElementById('body');
+  var shown = '';
+  function paint(data) {
+    if (!body.isConnected && body.isConnected !== undefined) return; // 已經離開首頁
+    var now = JSON.stringify(data.exams);
+    if (now === shown) return;
+    shown = now;
+    paintHome(data);
+  }
+  var hit = cache.listExams;
+  if (hit) paint(hit.data);
+  if (location.hash.indexOf('#exam/') === 0) return; // 只有一場考試，已經直接進去了
+  fetchList('listExams').then(paint)
+    .catch(function (e) { if (!shown) showError(body, e, render); });
+}
+function paintHome(data) {
     var exams = data.exams || [];
     if (exams.length === 0) {
       document.getElementById('body').innerHTML =
         '<div class="card"><h2>請等老師開通</h2>' +
-        '<p class="muted">你還沒有被指派任何考試，老師開通後重新整理就會出現。</p></div>';
+        '<p class="muted">你還沒有被指派任何考試，老師開通後就會出現。</p>' +
+        '<button type="button" class="btn primary" id="checkAgain">重新檢查</button></div>';
+      document.getElementById('checkAgain').addEventListener('click', function () { cache = {}; render(); });
       return;
     }
     if (exams.length === 1) {
@@ -232,12 +314,11 @@ function viewHome() {
           '</strong><span class="muted">' + item.papers.length + ' 份成卷</span><b>開始練習 →</b></a>';
       }).join('') + '</div><div id="recent"></div>';
     var recent = document.getElementById('recent');
-    API.call('mySubmissions').then(function (data) {
+    fetchList('mySubmissions', 60000).then(function (data) {
       if (recent.isConnected) recent.innerHTML = trend(V.sortSubmissions(data.submissions));
     }).catch(function () {
       if (recent.isConnected) recent.innerHTML = '<a href="#records">查看我的紀錄</a>';
     });
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
 }
 
 // ---------- 考試頁：成卷 + 電腦命題 ----------
@@ -252,12 +333,15 @@ var PAPER_NOTICE = {
 
 function viewExam(exam) {
   var p = prefs();
-  app.innerHTML = head(V.examLabel(exam), 'home') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head(V.examLabel(exam), 'home') + '<div id="body">' + loading('list') + '</div>';
   bindHead();
   // 作答紀錄和考試清單同時抓：成卷清單要用它排「沒做過的在前」，
   // 「選擇要過濾的考卷」也共用。抓失敗就照原順序、不標做過。
-  var subsP = API.call('mySubmissions').catch(function () { return null; });
-  API.call('listExams').then(function (data) {
+  var subsP = fetchList('mySubmissions', 60000).catch(function () { return null; });
+  var page = document.getElementById('body');
+  fetchList('listExams', 60000).then(function (data) {
+    if (page.isConnected === false) return;
+    page.className = 'exam-grid';
     var item = (data.exams || []).filter(function (x) { return x.exam === exam; })[0];
     if (!item) {
       document.getElementById('body').innerHTML =
@@ -269,7 +353,7 @@ function viewExam(exam) {
     try { savedAuto = JSON.parse(localStorage.getItem(autoKey) || 'null'); } catch (e) {}
 
     document.getElementById('body').innerHTML =
-      '<div class="card"><h2>作答設定</h2><div class="checks">' +
+      '<div class="card settings"><h2>作答設定</h2><div class="checks switches">' +
         '<label><input type="checkbox" id="prefTimer"' + (p.timer ? ' checked' : '') +
           '>計時倒數</label>' +
         '<label><input type="checkbox" id="prefResume"' + (p.resume ? ' checked' : '') +
@@ -280,7 +364,7 @@ function viewExam(exam) {
           savedAuto.questions.length + ' 題）</span>' +
           '<button class="btn primary" id="continueAuto">繼續作答</button>' +
           '<button class="btn" id="discardAuto">放棄</button></div>' : '') +
-      '<div class="card"><h2>成卷練習</h2>' +
+      '<div class="card papers"><h2>成卷練習</h2><div id="paperMsg"></div>' +
       (item.papers.length ? PAPER_GROUPS.map(function (cat) {
         var n = item.papers.filter(function (p) { return V.paperCategory(p) === cat; }).length;
         if (!n) return '';
@@ -311,12 +395,11 @@ function viewExam(exam) {
           '</div><div class="row"><button class="btn" type="button" id="pickPapers">選擇要過濾的考卷</button>' +
           '<span class="muted" id="pickInfo">做過的考卷全部過濾</span></div>' +
           '<div id="pickPanel" class="pick-panel" hidden></div></div>' +
-        '<label class="field"><span>題數</span>' +
-          '<input id="count" type="number" min="1" max="100" value="5"></label>' +
-        '<label class="field"><span>計時分鐘</span>' +
-          '<input id="minutes" type="number" min="1" max="180" value="10"></label>' +
+        '<div class="field two">' + stepper('count', '題數', 1, 100, 5, 5) +
+          stepper('minutes', '計時分鐘', 1, 180, 10, 5) + '</div>' +
         '<button class="btn primary" id="compose">出題開始</button></div>';
 
+    bindSteppers(page);
     document.getElementById('prefTimer').addEventListener('change', function (e) {
       setPref('timer', e.target.checked);
     });
@@ -345,13 +428,16 @@ function viewExam(exam) {
     function renderPaperBox(box, papers, subs) {
       box.innerHTML = V.orderPapers(papers, subs).map(function (r) {
         var paper = r.paper;
+        var saved = prefs().resume && readLocal(resumeKeyFor('paper', paper.id));
+        var going = saved && saved.answers ? Object.keys(saved.answers).length : 0;
         return '<div class="paper-row">' +
           '<span class="paper-name">' + V.esc(paper.title) +
             ' <small class="paper-meta">' + V.esc(paper.questionCount + ' 題・' +
             paper.timeLimitMin + ' 分鐘') + '</small></span>' +
+          (going ? '<span class="paper-going">做到一半</span>' : '') +
           (r.done ? '<span class="paper-done">做過</span>' : '') +
           '<button class="btn primary btn-sm" data-paper="' + V.esc(paper.id) +
-            '" aria-label="開始 ' + V.esc(paper.title) + '">開始</button></div>';
+            '" aria-label="' + (going ? '繼續 ' : '開始 ') + V.esc(paper.title) + '">' + (going ? '繼續' : '開始') + '</button></div>';
       }).join('');
       bindPaperButtons(box);
     }
@@ -361,9 +447,11 @@ function viewExam(exam) {
     function bindPaperButtons(root) {
       root.querySelectorAll('[data-paper]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          btn.disabled = true;
-          API.call('getPaper', { paperId: btn.getAttribute('data-paper') })
-            .then(function (data) {
+          var work = API.call('getPaper', { paperId: btn.getAttribute('data-paper') });
+          document.getElementById('paperMsg').innerHTML = '';
+          ui('busy', btn, work);
+          work.then(function (data) {
+              if (page.isConnected === false) return; // 等待時已經離開這一頁
               session = {
                 title: data.paper.title, exam: data.paper.exam, mode: 'paper',
                 paperId: data.paper.id, questions: data.questions,
@@ -372,8 +460,9 @@ function viewExam(exam) {
               location.hash = '#take';
             })
             .catch(function (e) {
-              btn.disabled = false;
-              showError(document.getElementById('composeMsg'), e);
+              if (page.isConnected === false) return;
+              showError(document.getElementById('paperMsg'), e);
+              ui('toast', '卷子打不開：' + (e.message || e), 'error');
             });
         });
       });
@@ -456,7 +545,7 @@ function viewExam(exam) {
       if (doneList) { renderPicker(); return; }
       pickPanel.innerHTML = '<p class="muted">載入中…</p>';
       subsP.then(function (data) {
-        return data || API.call('mySubmissions');
+        return data || fetchList('mySubmissions');
       }).then(function (data) {
         doneList = V.sortSubmissions(data.submissions || [])
           .filter(function (s) { return s.exam === exam; });
@@ -470,8 +559,9 @@ function viewExam(exam) {
         .map(function (x) { return x.value; });
       var difficulties = Array.from(app.querySelectorAll('[name=cdiff]:checked'))
         .map(function (x) { return Number(x.value); });
-      var count = Number(document.getElementById('count').value) || 5;
-      API.call('compose', {
+      var count = clampNumber(document.getElementById('count'), 5);
+      document.getElementById('composeMsg').innerHTML = '';
+      var work = API.call('compose', {
         opts: {
           exam: exam, count: count, types: types,
           skills: Array.from(app.querySelectorAll('[name=cskill]:checked'))
@@ -481,7 +571,10 @@ function viewExam(exam) {
           retryWrong: cExclude.checked && cRetry.checked,
           keepSubmissionIds: cExclude.checked ? keepIds : []
         }
-      }).then(function (data) {
+      });
+      ui('busy', document.getElementById('compose'), work);
+      work.then(function (data) {
+        if (page.isConnected === false) return;
         var msg = document.getElementById('composeMsg');
         if (!data.questions.length) {
           showError(msg, new Error(data.excludeDone
@@ -493,7 +586,7 @@ function viewExam(exam) {
           title: exam + ' 電腦命題', exam: exam, mode: 'auto', paperId: '',
           questionIds: data.questionIds, questions: data.questions,
           passages: data.passages,
-          minutes: Number(document.getElementById('minutes').value) || 10
+          minutes: clampNumber(document.getElementById('minutes'), 10)
         };
         function start() {
           if (prefs().resume) {
@@ -512,12 +605,44 @@ function viewExam(exam) {
             '<button class="btn primary" type="button" id="startShort">用這 ' +
             data.questions.length + ' 題開始</button></div>';
           document.getElementById('startShort').addEventListener('click', start);
+          if (msg.scrollIntoView) msg.scrollIntoView({ block: 'center' });
           return;
         }
         start();
-      }).catch(function (e) { showError(document.getElementById('composeMsg'), e); });
+      }).catch(function (e) {
+        if (page.isConnected === false) return;
+        showError(document.getElementById('composeMsg'), e);
+        ui('toast', '出題失敗：' + (e.message || e), 'error');
+      });
     });
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+  }).catch(function (e) { showError(page, e, render); });
+}
+
+// 數字欄位加減鈕；直接打字也可以，超出範圍時自動收回
+function stepper(id, label, min, max, value, step) {
+  return '<div class="stepper"><label for="' + id + '">' + label + '</label><div>' +
+    '<button type="button" class="btn" data-step="-' + step + '" data-for="' + id + '" aria-label="' + label + '減 ' + step + '">−</button>' +
+    '<input id="' + id + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + value + '">' +
+    '<button type="button" class="btn" data-step="' + step + '" data-for="' + id + '" aria-label="' + label + '加 ' + step + '">＋</button></div></div>';
+}
+function clampNumber(input, fallback) {
+  var n = Math.round(Number(input.value)) || fallback;
+  n = Math.min(Number(input.max), Math.max(Number(input.min), n));
+  input.value = n;
+  return n;
+}
+function bindSteppers(root) {
+  root.querySelectorAll('[data-step]').forEach(function (btn) {
+    var input = document.getElementById(btn.getAttribute('data-for'));
+    btn.addEventListener('click', function () {
+      var step = Number(btn.getAttribute('data-step'));
+      var n = Number(input.value) || 0;
+      // 1 按「＋」到 5，不是 6：對齊 5 的倍數比較好按
+      input.value = step > 0 ? Math.floor(n / step) * step + step : Math.ceil(n / -step) * -step + step;
+      clampNumber(input, Number(input.min));
+    });
+    input.addEventListener('change', function () { clampNumber(input, Number(input.min)); });
+  });
 }
 
 function resumeKeyFor(mode, key) {
@@ -525,6 +650,7 @@ function resumeKeyFor(mode, key) {
 }
 
 // ---------- 作答 ----------
+var celebrate = false; // 剛交卷的那一次結果頁才播放結算動畫
 var stopExam, pending, sending = false, lastResult, cacheError = false;
 var scope = MOCK ? 'mock' : (params.get('api') || DEFAULT_API);
 function newAttemptId() {
@@ -555,7 +681,7 @@ function backupWarning() {
   if (box) box.textContent = '答案無法在本機備份，請勿關閉此頁面。';
 }
 function viewTake() {
-  if (!session) { location.replace('#home'); return; }
+  if (!session) { app.innerHTML = ''; location.replace('#home'); return; }
   var account = user().account;
   var paper = session;
   var p = prefs();
@@ -623,8 +749,8 @@ function showPending() {
       : '系統暫時無法確認交卷結果。請稍後重新確認，或聯絡老師。') +
       (pending.saved ? '答案已保留在本機。' : '答案只保留在這個頁面，請勿關閉或重新整理。');
   }
-  app.innerHTML = head('交卷確認', false) + '<div class="card" role="status">' +
-    (sending ? '交卷中，請勿關閉頁面…' : notice +
+  app.innerHTML = head('交卷確認', false) + '<div class="card pending" role="status">' +
+    (sending ? (ui('planeHtml') || '') + '<p class="sending">交卷中，請勿關閉頁面…</p>' : notice +
       '<p><button id="retrySubmit" class="btn primary">重新確認交卷</button></p>') + '</div>';
   bindHead();
   if (!sending) document.getElementById('retrySubmit').onclick = retryPending;
@@ -649,6 +775,8 @@ function retryPending() {
     sending = false;
     if (!user() || user().account !== item.account) { render(); return; }
     pending = null;
+    delete cache.mySubmissions;
+    celebrate = true;
     lastResult = { account: item.account, data: data };
     cacheError = false;
     var keys = [keyFor('pending', item.account),
@@ -692,6 +820,7 @@ window.addEventListener('storage', function (event) {
   if (event.key === 'quizUser' || event.key === null) {
     session = pending = lastResult = null;
     sending = false;
+    cache = {};
     render();
   }
 });
@@ -703,7 +832,7 @@ function viewResult() {
     try { data = JSON.parse(sessionStorage.getItem(keyFor('result', account))); } catch (_) {}
   }
   app.innerHTML = head('作答結果', 'home') + '<div id="body"></div>' +
-    '<p><a class="btn" href="#home">回首頁</a> <a class="btn" href="#records">查看紀錄</a></p>';
+    '<p class="row"><a class="btn primary" href="#home">回首頁</a> <a class="btn" href="#records">查看紀錄</a></p>';
   bindHead();
   if (cacheError && data) {
     document.getElementById('body').insertAdjacentHTML('beforebegin',
@@ -714,32 +843,36 @@ function viewResult() {
       '<div class="card">沒有剛交卷的結果，請到「我的紀錄」查看。</div>';
     return;
   }
-  window.QuizResult.render(document.getElementById('body'), data, {});
+  window.QuizResult.render(document.getElementById('body'), data, { celebrate: celebrate });
+  celebrate = false;
 }
 
 function viewRecords() {
-  app.innerHTML = head('我的紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head('我的紀錄', 'records') + '<div id="body">' + loading('list') + '</div>';
   bindHead();
-  API.call('mySubmissions').then(function (data) {
+  var body = document.getElementById('body');
+  fetchList('mySubmissions', 60000).then(function (data) {
+    if (body.isConnected === false) return;
     var list = V.sortSubmissions(data.submissions);
-    document.getElementById('body').innerHTML = trend(list) + '<div class="card">' +
+    body.innerHTML = trend(list) + '<div class="card">' +
       (list.length ? list.map(function (s) {
-        return '<div class="list-item"><div class="grow"><strong>' + V.esc(V.examLabel(s.exam)) +
+        return '<div class="list-item">' + V.scorePill(s) + '<div class="grow"><strong>' + V.esc(V.examLabel(s.exam)) +
           '</strong> ' + V.fmtScore(s.score) + ' / ' + V.fmtScore(s.maxScore) + ' 分' +
           '<div class="muted">' + V.fmtDate(s.submittedAt) + '・' +
           (s.mode === 'paper' ? '成卷' : '電腦命題') + '・' +
           s.questionIds.length + ' 題</div></div>' +
           '<a class="btn" href="#record/' + encodeURIComponent(s.id) + '">查看</a></div>';
-      }).join('') : '<p class="muted">還沒有作答紀錄。</p>') + '</div>';
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+      }).join('') : '<p class="muted">還沒有作答紀錄，做完第一份卷子就會出現在這裡。</p><a class="btn primary" href="#home">去練習</a>') + '</div>';
+  }).catch(function (e) { showError(body, e, render); });
 }
 
 function viewRecord(id) {
-  app.innerHTML = head('作答紀錄', 'records') + '<div id="body"><div class="qz-loading" role="status"><div class="qz-bar" aria-hidden="true"><span></span></div><p class="muted">載入中…</p><p class="muted qz-slow">伺服器回應較慢，請稍候</p></div></div>';
+  app.innerHTML = head('作答紀錄', 'records') + '<div id="body">' + loading('result') + '</div>';
   bindHead();
+  var body = document.getElementById('body');
   API.call('getSubmission', { id: id }).then(function (data) {
-    window.QuizResult.render(document.getElementById('body'), data.submission, {});
-  }).catch(function (e) { showError(document.getElementById('body'), e); });
+    window.QuizResult.render(body, data.submission, {});
+  }).catch(function (e) { showError(body, e, render); });
 }
 
 // ---------- 路由 ----------
@@ -789,10 +922,13 @@ function onHashChange() {
     location.hash = '#take';
     return;
   }
-  render();
+  var U = window.QuizUI;
+  if (!U) { render(); return; }
+  U.transition(function () { render(); U.arrive('刷題練習'); });
 }
 window.addEventListener('hashchange', onHashChange);
 render();
+ui('arrive', '刷題練習');
 </script>
 </body>
 </html>
