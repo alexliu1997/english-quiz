@@ -104,7 +104,7 @@ body:has(.qe-foot,.review-steps:not(:empty)) .toasts{bottom:calc(84px + env(safe
 .list-item .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .list-item .btn{flex:none}
 .list-item strong{font-weight:700}
-.score-pill{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;font-size:13px;font-weight:700;
+.score-pill{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;font-size:14px;font-weight:700;
   font-variant-numeric:tabular-nums;background:radial-gradient(closest-side,var(--surface) 80%,transparent 82%),conic-gradient(var(--tone) var(--p),var(--line) 0)}
 .score-pill.high{--tone:#4c9a6c}.score-pill.mid{--tone:var(--gold)}.score-pill.low{--tone:#c9584d}
 
@@ -317,7 +317,8 @@ img[data-zoom]:not(.is-loaded){background:var(--line)}
   .folio article .row a,#recent>a{display:flex;align-items:center;justify-content:center;min-height:48px}
   #recent>a{display:inline-flex}
   .pw #peek{right:0;bottom:0;min-width:48px;min-height:48px}
-  .stepper .btn{flex-basis:48px}
+  .stepper .btn{flex-basis:48px;min-height:48px}
+  .folio .btn.primary,.folio article button{min-height:48px}
   .qe-font{min-width:48px}
   .two{grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));gap:16px}
   /* 開關、題號看起來不變大，可按範圍往外延伸到 48px */
