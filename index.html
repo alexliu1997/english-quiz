@@ -19,7 +19,7 @@
 }());
 </script>
 <link rel="preload" as="image" href="folio.webp?v=a701c41c" fetchpriority="high">
-<link rel="stylesheet" href="exam.css?v=quiz261222b">
+<link rel="stylesheet" href="exam.css?v=quiz261229a">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -84,17 +84,18 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
   .folio article .row{gap:6px}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=quiz261222b">
+<link rel="stylesheet" href="ui.css?v=quiz261229a">
 </head>
 <body>
 <main id="app" class="app"></main>
-<script src="ui.js?v=quiz261222b"></script>
-<script src="image-manifest.js?v=quiz261222b"></script>
-<script src="view-utils.js?v=quiz261222b"></script>
-<script src="api-client.js?v=quiz261222b"></script>
-<script src="mock-api.js?v=quiz261222b"></script>
-<script src="exam.js?v=quiz261222b"></script>
-<script src="result-view.js?v=quiz261222b"></script>
+<script src="ui.js?v=quiz261229a"></script>
+<script src="image-manifest.js?v=quiz261229a"></script>
+<script src="view-utils.js?v=quiz261229a"></script>
+<script src="api-client.js?v=quiz261229a"></script>
+<script src="mock-api.js?v=quiz261229a"></script>
+<script src="order.js?v=quiz261229a"></script>
+<script src="exam.js?v=quiz261229a"></script>
+<script src="result-view.js?v=quiz261229a"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -376,8 +377,8 @@ function viewExam(exam) {
       '</div>' +
       '<div class="card compose"><h2>電腦命題</h2><div id="composeMsg"></div>' +
         '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
-          ['single', 'fill', 'match'].map(function (t) {
-            var label = { single: '單選', fill: '填空', match: '配對' }[t];
+          ['single', 'fill', 'match', 'order'].map(function (t) {
+            var label = { single: '單選', fill: '填空', match: '配對', order: '句子重組' }[t];
             return '<label><input type="checkbox" name="ctype" value="' + t + '">' + label + '</label>';
           }).join('') + '</div></div>' +
         '<div class="field"><span>能力標籤（不勾 = 全部）</span><div class="checks skills">' +

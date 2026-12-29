@@ -10,7 +10,7 @@ var QuizMock = (function () {
   var splitTags = typeof module !== 'undefined' && module.exports
     ? require('./view-utils.js').splitTags : QuizView.splitTags;
   var TOKEN_KEY = 'quizToken';
-  var DB_KEY = 'quizMockDbV1';
+  var DB_KEY = 'quizMockDbV2';
   var EXAMS = ['會考', '學測', 'SAT', '多益', '雅思'];
   var db = null;
 
@@ -66,6 +66,21 @@ var QuizMock = (function () {
           options: ['go', 'goes', 'going', 'gone'], answer: 1,
           explanation: '主詞第三人稱單數，現在式動詞加 -es。'
         }),
+        q('o1', '會考', 'order', '這張照片捕捉到她的笑容。', {
+          skill: '文法', difficulty: 1,
+          options: ['her', 'The photo', 'smile.', 'captured'], answer: [1, 3, 0, 2],
+          explanation: '主詞 The photo＋動詞 captured＋受詞 her smile。'
+        }),
+        q('o2', '會考', 'order', '我們晚餐後沿著河邊散步。', {
+          skill: '文法', difficulty: 2,
+          options: ['after', 'We', 'dinner.', 'along the river', 'walked'], answer: [1, 4, 3, 0, 2],
+          explanation: '英文的地點通常放在時間前面：along the river（地點）→ after dinner（時間）。'
+        }),
+        q('o3', '會考', 'order', '你知道最近的書店在哪裡嗎？', {
+          skill: '文法', difficulty: 3,
+          options: ['the nearest bookstore', 'know', 'is?', 'Do you', 'where'], answer: [3, 1, 4, 0, 2],
+          explanation: '問句放進句子裡時，用「主詞＋動詞」的順序：where the nearest bookstore is，不是 where is…。'
+        }),
         q('s1', 'SAT', 'single', 'The scientist\'s theory was ___ by new evidence.', {
           skill: '字彙', difficulty: 4,
           options: ['supported', 'ignored', 'hidden', 'delayed'], answer: 0,
@@ -88,6 +103,7 @@ var QuizMock = (function () {
       ],
       papers: [
         { id: 'paper-hk1', exam: '會考', title: '會考練習卷一', questionIds: ['m1', 'm2', 'm3', 'm4', 'm5'], timeLimitMin: 10, category: '模擬題' },
+        { id: 'paper-hk2', exam: '會考', title: '句子重組練習', questionIds: ['o1', 'o2', 'o3'], timeLimitMin: 5, category: '模擬題' },
         { id: 'paper-sat1', exam: 'SAT', title: 'SAT Practice 1', questionIds: ['s1', 's2', 's3', 's4'], timeLimitMin: 8 }
       ],
       submissions: []
@@ -205,6 +221,8 @@ var QuizMock = (function () {
         var norm = function (s) { return s.trim().toLowerCase().replace(/\s+/g, ' '); };
         if (qn.answer.split('|').map(norm).indexOf(norm(given)) !== -1) earned = qn.points;
       }
+      if (qn.type === 'order' && Array.isArray(given) && given.length === qn.answer.length &&
+          given.every(function (k, i) { return qn.options[k] === qn.options[qn.answer[i]]; })) earned = qn.points;
       if (qn.type === 'match' && Array.isArray(given)) {
         qn.answer.forEach(function (want, i) { if (given[i] === want) earned += qn.points; });
       }

@@ -386,7 +386,8 @@ function actionReviewPaper(req, db, deps, user) {
       }
       if (q.type === 'single' && !valid(a) ||
           q.type === 'fill' && typeof a !== 'string' ||
-          q.type === 'match' && (!Array.isArray(a) || a.length !== q.items.length ||
+          (q.type === 'match' || q.type === 'order') &&
+            (!Array.isArray(a) || a.length !== (q.type === 'match' ? q.items : q.options).length ||
             !a.every(function (v) { return v === null || valid(v); }))) fail('答案格式錯誤：' + q.id);
       answers[q.id] = a;
     });

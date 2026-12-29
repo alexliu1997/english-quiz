@@ -36,6 +36,7 @@ var QuizExam = (function () {
     // 作答狀態只有三種：answering（作答中）→ submitted（已交卷）；
     // 離開作答頁時（卸載）變 closed。交卷確認視窗開著時仍是 answering。
     var phase = 'answering';
+    var orderOff = null; // 句子重組題的清理函式
     var timerId = null;
     var remainSec = null;
     if (opts.timer && opts.timer.enabled) {
@@ -80,6 +81,9 @@ var QuizExam = (function () {
       if (!Object.prototype.hasOwnProperty.call(answers, q.id)) return false;
       var v = answers[q.id];
       if (q.type === 'fill') return typeof v === 'string' && v.trim() !== '';
+      if (q.type === 'order') {
+        return Array.isArray(v) && v.length === (q.options || []).length;
+      }
       if (q.type === 'match') {
         return Array.isArray(v) && v.length === (q.items || []).length &&
           v.every(function (x) { return x !== null && x !== undefined; });
@@ -210,6 +214,9 @@ var options = '<option value="">請選擇</option>' +
             '</label><select id="qe-match-' + i + '" data-match="' + i + '">' + options + '</select></div>';
         }).join('');
       }
+      if (q.type === 'order' && typeof QuizOrder !== 'undefined') {
+        return QuizOrder.html(q, answers[q.id], phase !== 'answering');
+      }
       // single
       return (q.options || []).map(function (opt, i) {
         var part = optionParts(opt, i), on = answers[q.id] === i;
@@ -311,6 +318,7 @@ var options = '<option value="">請選擇</option>' +
     }
 
     function render() {
+      if (orderOff) { orderOff(); orderOff = null; }
       var q = questions[current];
       var passage = q && q.passageId ? passages[q.passageId] : null;
       var wide = window.innerWidth > 768;
@@ -465,6 +473,12 @@ var next = el.querySelector('[data-next]');
         });
       });
 
+      var orderBox = q.type === 'order' && el.querySelector('[data-order]');
+      if (orderBox) orderOff = QuizOrder.bind(orderBox, q, answers[q.id], function (order) {
+        answers[q.id] = order;
+        refresh();
+      });
+
       var divider = el.querySelector('[data-divider]');
       var main = el.querySelector('[data-main]');
       function setSplit(pct) {
@@ -610,12 +624,17 @@ var next = el.querySelector('[data-next]');
     }
     window.addEventListener('beforeunload', onBeforeUnload);
 
+    // 有句子重組題才先下載拖拉用的檔案，學生做到那題時不用等
+    if (typeof QuizOrder !== 'undefined' && questions.some(function (q) { return q.type === 'order'; })) {
+      QuizOrder.load().catch(function () {});
+    }
     save();
     render();
     preloadNext();
     function cleanup() {
       window.removeEventListener('beforeunload', onBeforeUnload);
       dismissPrompt();
+      if (orderOff) { orderOff(); orderOff = null; }
       if (phase === 'answering') phase = 'closed';
       if (typeof document !== 'undefined' && document.__quizLightbox) document.__quizLightbox.close();
       clearTimeout(resizeTimer);

@@ -1,5 +1,15 @@
 # 學校考卷只給指定學生、檢討模式分學生 · quiz261216h
 
+## quiz261229a：句子重組題
+
+**先更新後端，再把 `order` 題寫進試算表。** 舊的 grading.js 不認得這種題，整份卷子會交不出去。
+
+1. Apps Script 專案更新 grading.js 和 api.js 對應的指令碼並儲存。Code.gs、compose.js 沿用，不用再執行 setupSheets。
+2. 在「管理部署作業」編輯既有網頁應用程式，選取新版本並部署，沿用原網址。
+3. 用一份只有一題 `order` 的小卷子交卷，確認有分數。題目格式寫在 README。
+
+## 前一版
+
 這一版要重貼 Apps Script 並執行 setupSheets（加了「卷子」的 students 和 uploadedAt 欄）。如果上一版（quiz261216d，學校考卷與教師檢討模式）還沒部署，照下面做一次就兩版一起上線。
 
 1. 在綁定試算表的 Apps Script 專案更新 api.js 對應的指令碼與 Code.gs，儲存後執行一次 setupSheets。既有 grading.js 和 compose.js 沿用。

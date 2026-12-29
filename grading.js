@@ -22,6 +22,13 @@ function pointsOf(question) {
   return question.points;
 }
 
+// 句子重組：索引陣列要剛好用到每個字塊一次
+function isWordOrder(value, count) {
+  return Array.isArray(value) && value.length === count &&
+    value.slice().sort(function (a, b) { return a - b; })
+      .every(function (v, i) { return v === i; });
+}
+
 function validateQuestion(question) {
   if (!question || typeof question !== 'object') {
     throw new Error('Question (missing id): question must be an object');
@@ -62,6 +69,13 @@ function validateQuestion(question) {
         throw questionError(question, 'match answer must contain option indexes within options');
       }
     });
+  } else if (question.type === 'order') {
+    if (!Array.isArray(question.options) || question.options.length < 2) {
+      throw questionError(question, 'order question requires at least two options');
+    }
+    if (!isWordOrder(question.answer, question.options.length)) {
+      throw questionError(question, 'order answer must use every option index exactly once');
+    }
   } else {
     throw questionError(question, 'unknown type ' + JSON.stringify(question.type));
   }
@@ -105,6 +119,11 @@ function gradeExam(questions, answers) {
           if (given[i] === expectedIndex) earned += points;
         });
       }
+    } else if (question.type === 'order') {
+      // 比排出來的字，不比索引：兩塊一樣的字（例如兩個 the）互換也算對
+      if (isWordOrder(given, question.options.length) && given.every(function (k, i) {
+        return String(question.options[k]) === String(question.options[question.answer[i]]);
+      })) earned = points;
     }
 
     score += earned;

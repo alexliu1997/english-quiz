@@ -214,7 +214,7 @@ var QuizResult = (function () {
         (opts.review ? passageHtml + '<div class="review-main">' : '') +
         '<div class="stem">' + V.esc(q.stem || '') +
           (q.image ? V.imageHtml(q.image, '題目圖片', '', !opts.printable) : '') + '</div>' +
-        (opts.review ? '<div class="review-options">' + (q.type === 'match' || !q.options ? (q.options || []).map(function (option) {
+        (opts.review ? '<div class="review-options">' + (q.type === 'match' || q.type === 'order' || !q.options ? (q.options || []).map(function (option) {
           return '<p>' + V.esc(option) + '</p>';
         }).join('') : optionsHtml(q, given, expected, false)) + '</div><div class="school-editor"></div><div class="review-given">' +
           (opts.showAnswer ? '學生答案' + linesHtml(q, given, expected) : '') + '</div>' +

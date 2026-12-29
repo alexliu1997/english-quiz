@@ -59,6 +59,15 @@ var QuizView = (function () {
     });
   }
 
+  // 句子重組：索引陣列 -> 排好的句子（標點前面不空格）；沒選的位置用底線
+  function orderText(question, value) {
+    if (!Array.isArray(value) || value.every(function (k) { return k === null || k === undefined; })) return '（未作答）';
+    return value.map(function (k) {
+      var piece = (question.options || [])[k];
+      return piece === undefined ? '＿＿' : String(piece);
+    }).join(' ').replace(/ ([,.!?;:])/g, '$1');
+  }
+
   // 單一答案值 -> 顯示文字（不含題型脈絡的版本，match 請用 answerLines）
   function answerText(question, value) {
     if (value === null || value === undefined || value === '') return '（未作答）';
@@ -67,6 +76,7 @@ var QuizView = (function () {
       var opt = (question.options || [])[value];
       return opt === undefined ? String(value) : String(opt);
     }
+    if (question.type === 'order') return orderText(question, value);
     if (question.type === 'fill') {
       // 正確答案可能是 'a|b' 多種寫法，顯示時用「／」隔開
       return String(value).split('|').join('／');
@@ -77,6 +87,11 @@ var QuizView = (function () {
   // 一題的答案 -> [{label, text, correct}]，match 每個 item 一列，其餘一列。
   // expected 給了才判斷每一列對錯（match 逐項），沒給 correct 為 null。
   function answerLines(question, value, expected) {
+    if (question && question.type === 'order') {
+      var sentence = orderText(question, value);
+      return [{ label: '', text: sentence,
+        correct: expected === undefined ? null : sentence === orderText(question, expected) }];
+    }
     if (!question || question.type !== 'match') {
       return [{
         label: '',
