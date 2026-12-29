@@ -377,7 +377,10 @@ function viewExam(exam) {
       '</div>' +
       '<div class="card compose"><h2>電腦命題</h2><div id="composeMsg"></div>' +
         '<div class="field"><span>題型（不勾 = 全部）</span><div class="checks">' +
-          ['single', 'fill', 'match', 'order'].map(function (t) {
+          // 句子重組：題庫裡有這種題目（後端 listExams 的 types）才出現
+          ['single', 'fill', 'match', 'order'].filter(function (t) {
+            return t !== 'order' || (item.types || []).indexOf('order') !== -1;
+          }).map(function (t) {
             var label = { single: '單選', fill: '填空', match: '配對', order: '句子重組' }[t];
             return '<label><input type="checkbox" name="ctype" value="' + t + '">' + label + '</label>';
           }).join('') + '</div></div>' +

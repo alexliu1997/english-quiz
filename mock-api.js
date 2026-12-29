@@ -303,6 +303,8 @@ var QuizMock = (function () {
         exams: exams.map(function (exam) {
           return {
             exam: exam,
+            types: Array.from(new Set(data.questions.filter(function (qn) { return qn.exam === exam; })
+              .map(function (qn) { return qn.type; }))).sort(),
             skills: Array.from(new Set(data.questions.filter(function (qn) {
               return qn.exam === exam;
             }).flatMap(function (qn) { return splitTags(qn.skill); }))).sort(),

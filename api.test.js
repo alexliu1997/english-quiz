@@ -163,7 +163,7 @@ db.sheets['會考'] = [
 var summary = call({ action: 'listExams', token: stu }).exams[0];
 assert(JSON.stringify(summary.skills) === JSON.stringify(['主旨', '字彙', '推論']),
   'listExams splits, trims, sorts and deduplicates skill names');
-assert(Object.keys(summary).sort().join() === 'exam,papers,skills', 'summary has no questions');
+assert(Object.keys(summary).sort().join() === 'exam,papers,skills,types', 'summary has no questions');
 db.sheets['會考'] = [q('blank', '會考', { skill: ' 、， ' })];
 assert(call({ action: 'listExams', token: stu }).exams[0].skills.length === 0,
   'no skills from blanks or other exams');

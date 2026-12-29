@@ -329,9 +329,11 @@ function actionListExams(req, db, deps, user) {
   return {
     ok: true,
     exams: exams.map(function (exam) {
+      var questions = loadQuestions(db, exam).list;
       return {
         exam: exam,
-        skills: skillsFor(loadQuestions(db, exam).list),
+        skills: skillsFor(questions),
+        types: Array.from(new Set(questions.map(function (q) { return q.type; }))).sort(),
         papers: papers
           .filter(function (p) { return p.exam === exam && canSeePaper(user, p); })
           .map(function (p) {

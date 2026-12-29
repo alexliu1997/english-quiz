@@ -67,6 +67,7 @@ const db = {
   update(name, key, value, patch) { Object.assign(sheets[name].find(r => r[key] === value), patch); return true; }
 };
 const call = (token, action, params) => handle(Object.assign({ token, action, paperId: 'p0' }, params), db, deps);
+assert.deepEqual(call('ann', 'listExams').exams[0].types, ['order'], '學生頁靠這個決定要不要出現「句子重組」');
 const paper = call('ann', 'getPaper');
 assert(paper.ok, paper.error);
 assert.deepEqual(paper.questions[0].options, q.options);
