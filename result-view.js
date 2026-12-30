@@ -101,8 +101,14 @@ var QuizResult = (function () {
     });
   }
 
+  // 名稱都在 4 個字以內就直接寫在角上；有比較長的就用數字，另外在圖下說明
+  function shortNames(rows) {
+    return rows.every(function (row) { return String(row.skill).length <= 4; });
+  }
+
   function radar(rows) {
     if (rows.length < 3 || rows.length > 8) return '';
+    var named = shortNames(rows);
     function point(i, r) {
       var angle = 2 * Math.PI * i / rows.length;
       return [100 + r * Math.sin(angle), 100 - r * Math.cos(angle)];
@@ -113,9 +119,10 @@ var QuizResult = (function () {
           return point(i, .74 * (level === null ? row.percent : level)).join(',');
         });
         return '<polygon points="' + points.join(' ') + '" fill="' + 'none" class="' + (level ? 'grid' : 'shape') + '"/>';
-      }).join('') + rows.map(function (_, i) {
-        var p = point(i, 90);
-        return '<text text-anchor="middle" x="' + p[0] + '" y="' + (p[1]+5) + '">' + (i+1) + '</text>';
+      }).join('') + rows.map(function (row, i) {
+        var p = point(i, named ? 84 : 90), side = Math.sin(2 * Math.PI * i / rows.length);
+        return '<text text-anchor="' + (!named || Math.abs(side) < .1 ? 'middle' : side > 0 ? 'start' : 'end') +
+          '" x="' + p[0] + '" y="' + (p[1]+5) + '">' + (named ? V.esc(row.skill) : i+1) + '</text>';
       }).join('') + '</svg>';
   }
 
@@ -153,12 +160,13 @@ var QuizResult = (function () {
     var skillRows = V.bySkillRows(s.bySkill);
     if (skillRows.length) {
       var chart = opts.printable ? '' : radar(skillRows);
+      var named = shortNames(skillRows);
       var weak = skillRows.find(function (r) { return r.max > 0 && r.percent < 100 && r.skill !== '未分類'; });
       head += '<h2>能力分數</h2>' + (weak && !opts.printable ?
         '<p class="tip">下次練習建議優先加強「' + V.esc(weak.skill) + '」。</p>' : '') +
-        '<div class="distribution">' + (chart ? '<div>' + chart + '<p class="skill-key">從頂端順時針依序為 ' +
-          skillRows.map(function (r,i) { return (i+1) + ' ' + V.esc(r.skill); }).join('、') + '</p></div>' : '') + '<div>' + skillRows.map(function (row, i) {
-        return '<div class="qr-skill"><span class="name">' + (chart ? (i+1) + '. ' : '') + V.esc(row.skill) + '</span>' +
+        '<div class="distribution">' + (chart ? (named ? '<div class="named">' + chart + '</div>' : '<div>' + chart + '<p class="skill-key">從頂端順時針依序為 ' +
+          skillRows.map(function (r,i) { return (i+1) + ' ' + V.esc(r.skill); }).join('、') + '</p></div>') : '') + '<div>' + skillRows.map(function (row, i) {
+        return '<div class="qr-skill"><span class="name">' + (chart && !named ? (i+1) + '. ' : '') + V.esc(row.skill) + '</span>' +
           '<span class="qr-bar"><i style="width:' + row.percent + '%"></i></span>' +
           '<span class="nums">' + V.fmtScore(row.earned) + ' / ' +
           V.fmtScore(row.max) + '（' + row.percent + '%）</span></div>';

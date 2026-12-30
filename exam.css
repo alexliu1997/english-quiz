@@ -7,6 +7,7 @@
     --navy:#203451; --on-navy:#fff9ec; --fill:#993832; --fill-hover:#812e29; --gold:#e3a641;
     --ok:#24573c; --ok-soft:#e2f1e7; --bad:#b3261e; --bad-soft:#fdecea; --bad-line:#f3c2be;
     --shadow:0 5px 16px #20345109; --shadow-up:0 14px 34px #20345120;
+    --pick:#203451; --pick-soft:#e6ebf3; --on-pick:#fff9ec; /* 選到的答案、分數：深藍，紅色留給答錯 */
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);
@@ -21,7 +22,7 @@
   .qe-nums{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
   .qe-num{min-width:36px;height:36px;padding:0 8px;border-radius:10px;cursor:pointer;
     border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit}
-  .qe-num.answered{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  .qe-num.answered{background:var(--pick-soft);color:var(--fg);border-color:var(--pick)}
   .qe-num.marked{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
   .qe-num.current{outline:2px solid var(--accent);outline-offset:1px;font-weight:700}
   /* 電腦上題號縮小，34 題左右一排放得下，題數多最多兩排；手機維持原大小方便點 */
@@ -62,8 +63,8 @@
   .qe-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;cursor:pointer;
     background:var(--surface);color:var(--fg);border:1px solid var(--line);
     border-radius:var(--radius);font:inherit}
-  .qe-opt:hover{border-color:var(--accent)}
-  .qe-opt.selected{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+  .qe-opt:hover{border-color:var(--pick)}
+  .qe-opt.selected{background:var(--pick-soft);border-color:var(--pick);font-weight:700}
   .qe-fill{width:100%;padding:12px 14px;font:inherit;color:var(--fg);
     border:1px solid var(--line);border-radius:var(--radius)}
   .qe-match-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
@@ -162,7 +163,7 @@
   .qr-skill .name{width:96px;flex:none}
   .qr-skill .nums{width:110px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
   .qr-bar{flex:1;height:12px;background:var(--bg);border-radius:999px;overflow:hidden}
-  .qr-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .qr-bar i{display:block;height:100%;background:var(--pick);border-radius:999px}
   .qr-q{background:var(--surface);border:1px solid var(--line);
     border-radius:var(--radius);padding:18px;margin-bottom:14px}
   .qr-q .stem{font-size:16px;line-height:1.7;white-space:pre-wrap;margin:8px 0}
@@ -227,11 +228,12 @@
   .subject small,.subject b,.trend a{color:var(--accent)}
   .subject strong{font-size:26px;margin-top:10px}
   .subject b{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
-  .subject:hover,.btn:hover,.qe-opt:hover{border-color:var(--accent);box-shadow:0 5px 16px #99383218}
+  .subject:hover,.btn:hover{border-color:var(--accent);box-shadow:0 5px 16px #99383218}
+  .qe-opt:hover{box-shadow:var(--shadow)}
   .trend{display:flex;align-items:end;border-bottom:1px solid var(--line);margin-top:18px}
   .trend a{display:flex;flex-direction:column;justify-content:end;min-height:44px;flex:1;text-align:center;font-size:13px;font-weight:bold;text-decoration:none}
   .trend i{display:block;background:#476483;max-width:46px;width:70%;margin:6px auto 0;border-radius:6px 6px 0 0}
-  .trend a:last-child i,.trend a:hover i{background:var(--accent)}
+  .trend a:last-child i,.trend a:hover i{background:var(--pick)}
   .compose>.field{padding-top:16px;border-top:1px solid var(--line)}
   .compose .checks{gap:8px}
   .compose .checks label{padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:12px}
@@ -239,11 +241,11 @@
   .compose .checks input{padding:0;margin:0}
   #compose,#submit{width:100%;min-height:48px}
   .qe-stem,.qe-opt{line-height:1.65}
-  .qe-opt.selected{box-shadow:inset 4px 0 var(--accent)}
+  .qe-opt.selected{box-shadow:inset 4px 0 var(--pick)}
   .qe-num.current{outline-offset:2px}
   .qr-score i{display:inline-block;vertical-align:middle;margin-right:14px;width:56px;height:56px;
-    border-radius:50%;background:radial-gradient(closest-side,var(--surface) 72%,transparent 74%),conic-gradient(var(--accent) var(--score),var(--bg) 0)}
-  .tip{padding:14px;background:var(--accent-soft);border-radius:10px}
+    border-radius:50%;background:radial-gradient(closest-side,var(--surface) 72%,transparent 74%),conic-gradient(var(--pick) var(--score),var(--bg) 0)}
+  .tip{padding:14px;background:var(--warn-soft);border-radius:10px}
   .distribution{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .distribution>div{flex:1 1 360px;min-width:0}
   .radar{width:184px;max-width:100%;margin:auto;fill:var(--fg)}
@@ -306,9 +308,7 @@
 }
 
 @media screen {
-  .trend i,.qr-score,.qr-bar{--accent:var(--fill)}
   .trend a{color:var(--fg)}
-  .trend a:last-child,.trend a:hover{color:var(--accent)}
   .skill-key{margin:6px auto 12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 }
 @media screen and (max-width:767px), screen and (pointer:coarse){

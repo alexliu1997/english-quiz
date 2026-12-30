@@ -19,7 +19,7 @@
 }());
 </script>
 <link rel="preload" as="image" href="folio.webp?v=a701c41c" fetchpriority="high">
-<link rel="stylesheet" href="exam.css?v=quiz261229a">
+<link rel="stylesheet" href="exam.css?v=quiz261230a">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -84,18 +84,18 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
   .folio article .row{gap:6px}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=quiz261229a">
+<link rel="stylesheet" href="ui.css?v=quiz261230a">
 </head>
 <body>
 <main id="app" class="app"></main>
-<script src="ui.js?v=quiz261229a"></script>
-<script src="image-manifest.js?v=quiz261229a"></script>
-<script src="view-utils.js?v=quiz261229a"></script>
-<script src="api-client.js?v=quiz261229a"></script>
-<script src="mock-api.js?v=quiz261229a"></script>
-<script src="order.js?v=quiz261229a"></script>
-<script src="exam.js?v=quiz261229a"></script>
-<script src="result-view.js?v=quiz261229a"></script>
+<script src="ui.js?v=quiz261230a"></script>
+<script src="image-manifest.js?v=quiz261230a"></script>
+<script src="view-utils.js?v=quiz261230a"></script>
+<script src="api-client.js?v=quiz261230a"></script>
+<script src="mock-api.js?v=quiz261230a"></script>
+<script src="order.js?v=quiz261230a"></script>
+<script src="exam.js?v=quiz261230a"></script>
+<script src="result-view.js?v=quiz261230a"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -440,7 +440,7 @@ function viewExam(exam) {
             paper.timeLimitMin + ' 分鐘') + '</small></span>' +
           (going ? '<span class="paper-going">做到一半</span>' : '') +
           (r.done ? '<span class="paper-done">做過</span>' : '') +
-          '<button class="btn primary btn-sm" data-paper="' + V.esc(paper.id) +
+          '<button class="btn ' + (r.done && !going ? 'again' : 'primary') + ' btn-sm" data-paper="' + V.esc(paper.id) +
             '" aria-label="' + (going ? '繼續 ' : '開始 ') + V.esc(paper.title) + '">' + (going ? '繼續' : '開始') + '</button></div>';
       }).join('');
       bindPaperButtons(box);
