@@ -33,7 +33,7 @@ html[data-style] .qr-opt.right .qe-key{background:var(--ok);border-color:var(--o
 html[data-style] .qr-opt.wrong .qe-key{background:var(--bad);border-color:var(--bad);color:var(--surface)}
 html[data-style] .score-pill.high{--tone:var(--ok)}
 html[data-style] .score-pill.low{--tone:var(--bad)}
-html[data-style] .daily{background:var(--hero);color:var(--hero-fg);border-radius:var(--r-hero,var(--r-card))}
+html[data-style]:root .daily{background:var(--hero);color:var(--hero-fg);border-radius:var(--r-hero,var(--r-card))}
 html[data-style] .daily:after,html[data-style] .folio .cover:after{display:none}
 html[data-style] .daily small{color:var(--hero-sub);letter-spacing:.04em}
 html[data-style] .daily p{color:var(--hero-sub)}
@@ -44,9 +44,9 @@ html[data-style] .folio header{border-color:var(--line)}
 html[data-style] .folio header :is(b,small){color:var(--fg)}
 html[data-style] .folio header b i{color:var(--accent);font-style:normal}
 html[data-style] .folio small{letter-spacing:.04em}
-html[data-style] .folio .hero{background:var(--hero);color:var(--hero-fg);border-radius:var(--r-hero,var(--r-card));border:1px solid var(--line)}
+html[data-style]:root .folio .hero{background:var(--hero);color:var(--hero-fg);border-radius:var(--r-hero,var(--r-card));border:1px solid var(--line)}
 html[data-style] .folio .hero:after{display:none}
-html[data-style] .folio .cover{background:none}
+html[data-style]:root .folio .cover{background:none}
 html[data-style] .folio .cover h1{color:inherit;letter-spacing:-.02em}
 html[data-style] .folio .cover em{color:var(--hero-em,inherit);font-style:normal}
 html[data-style] .folio .cover :is(small,p){color:var(--hero-sub)}
@@ -86,6 +86,7 @@ html[data-style=todoist] .subject:nth-child(5n+4){--tile:#f0f6df}
 html[data-style=todoist] .subject:nth-child(5n){--tile:#f5f2ef}
 html[data-style=todoist][data-theme=dark] .subject:nth-child(n){--tile:#2c2825}
 html[data-style=todoist] .subject b{border-color:#25221e1a}
+html[data-style=todoist][data-theme=dark] .subject b{border-color:var(--line)}
 
 /* ===== 2 Notion：白底、紫色按鈕、粉彩卡片 ===== */
 html[data-style=notion]{--bg:#f6f5f4;--page:#fff;--surface:#fff;--fg:#1a1a1a;--muted:#5d5b54;--line:#e5e3df;--line2:#918d86;
@@ -108,6 +109,7 @@ html[data-style=notion] .subject:nth-child(5n){--tile:#fef7d6}
 html[data-style=notion][data-theme=dark] .subject:nth-child(n){--tile:#262626}
 html[data-style=notion] .qe-opt.selected{box-shadow:inset 0 0 0 1px var(--accent)}
 html[data-style=notion] .subject b{border-color:#1a1a1a1a}
+html[data-style=notion][data-theme=dark] .subject b{border-color:var(--line)}
 
 /* ===== 3 Basecamp：淡彩紙、一種藍、螢光筆 ===== */
 html[data-style=basecamp]{--bg:#f4f7f8;--page:#f5faf6;--surface:#fff;--fg:#29353c;--muted:#5b666c;--line:#e3e7e9;--line2:#8a959b;--marker:#ffdc74;

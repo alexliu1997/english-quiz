@@ -10,6 +10,7 @@
     { id: 'ibm', name: 'IBM', look: '方角、藍色、像正式考試', dots: ['#f4f4f4', '#0f62fe'] },
     { id: 'perplexity', name: 'Perplexity', look: '冷白底、墨黑、襯線字', dots: ['#eef1f1', '#0b2833'] }
   ];
+  var PICK = 'basecamp';
   var VIEWS = [['login', '登入'], ['home', '首頁'], ['exam', '選卷'], ['take', '作答'], ['result', '批改']];
   var root = document.documentElement, query = new URLSearchParams(location.search);
   var shot = query.get('shot') === '1';
@@ -88,9 +89,9 @@
   // ---- 總覽 ----
   function cards() {
     $('.pv-grid', over).innerHTML = STYLES.map(function (s) {
-      return '<button type="button" class="pv-card' + (s.id === window.PREVIEW_PICK ? ' pick' : '') + '" data-id="' + s.id + '">' +
+      return '<button type="button" class="pv-card' + (s.id === PICK ? ' pick' : '') + '" data-id="' + s.id + '">' +
         '<img src="shots/' + s.id + '-' + shotView + '.webp" width="390" height="700" alt="' + s.name + '風格的畫面">' +
-        '<strong>' + s.name + (s.id === window.PREVIEW_PICK ? '（我推薦）' : '') + '</strong><span>' + s.look + '</span></button>';
+        '<strong>' + s.name + (s.id === PICK ? '（我推薦）' : '') + '</strong><span>' + s.look + '</span></button>';
     }).join('');
   }
   over.addEventListener('click', function (e) {

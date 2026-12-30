@@ -68,3 +68,4 @@ html[data-theme=dark] .pv-list li{border-color:#ffffff26}
 .pv-list i{font-style:normal;color:#4c4e52}
 html[data-theme=dark] .pv-list i{color:#b9bbbe}
 @media(min-width:720px){.pv-list li{display:grid;grid-template-columns:140px 1fr 1fr;gap:24px}.pv-list b{display:inline}}
+@media(min-width:720px){.pv-list.two li{grid-template-columns:140px 1fr}}
