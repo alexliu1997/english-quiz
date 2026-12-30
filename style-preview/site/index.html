@@ -217,9 +217,7 @@ function viewLogin(mode) {
       (mode === 'login' ? '登入' : '註冊') + '</button>' +
       '<a href="#' + (mode === 'login' ? 'register' : 'login') + '">' +
       (mode === 'login' ? '還沒有帳號？註冊' : '已有帳號？登入') + '</a></div>' +
-    (MOCK ? '<p class="muted">假後端模式（?mock=1）：學生 student01 / 123456、' +
-      '老師請開 teacher.html 用 teacher01 / 123456。新註冊的學生還沒被指派考試，' +
-      '登入後會看到「請等老師開通」。</p>' : '') +
+    (MOCK ? '<p class="muted">示範帳號 student01，密碼 123456。</p>' : '') +
     '</form></article></div></div>';
   var peek = document.getElementById('peek');
   peek.addEventListener('click', function () {

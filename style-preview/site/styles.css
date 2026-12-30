@@ -50,6 +50,10 @@ html[data-style] .folio .cover{background:none}
 html[data-style] .folio .cover h1{color:inherit;letter-spacing:-.02em}
 html[data-style] .folio .cover em{color:var(--hero-em,inherit);font-style:normal}
 html[data-style] .folio .cover :is(small,p){color:var(--hero-sub)}
+@media(max-width:680px){
+  html[data-style] .folio .cover h1{font-size:min(6vw,30px)}
+  html[data-style] .folio .cover .portrait{width:46%}
+}
 html[data-style] .folio article{background:var(--surface);color:var(--fg)}
 html[data-style] .folio article h2{color:var(--fg)}
 html[data-style] .folio article input{background:var(--bg);border-color:var(--line2);color:var(--fg)}
