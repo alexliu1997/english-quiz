@@ -6,7 +6,7 @@
   const q = new URLSearchParams(location.search), role = q.get('role') || 'student', M = QuizMock;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const signIn = async who => { const a = await M.call('login', { account: who, password: '123456' }); localStorage.setItem('quizUser', JSON.stringify({ account: a.account, name: '同學', role: a.role })); };
-  localStorage.clear(); M.reset();
+  Object.keys(localStorage).forEach(k => { if (/^quiz/.test(k)) localStorage.removeItem(k); }); M.reset();
   localStorage.setItem('quizTheme', q.get('dark') ? 'dark' : 'light');
   await signIn('student01');
   const exams = (await M.call('listExams')).exams, paper = exams[0].papers[0];
