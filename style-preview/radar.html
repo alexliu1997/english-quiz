@@ -1,0 +1,8 @@
+<!DOCTYPE html><html data-theme="light"><meta charset="utf-8"><title>radar</title><link rel="stylesheet" href="../exam.css"><link rel="stylesheet" href="../ui.css">
+<style>body{display:flex;gap:12px;margin:0;align-items:flex-start}.app{width:360px;flex:none;margin:0;outline:1px solid #0003}</style><main class="app" id="a"></main><main class="app" id="b"></main><main class="app" id="c"></main>
+<script src="../view-utils.js"></script><script src="../result-view.js"></script><script>
+const s=(e,m)=>({earned:e,max:m}),r=(id,k)=>QuizResult.render(document.getElementById(id),{score:20,maxScore:27,exam:'SAT',bySkill:k,results:[],questions:[]});
+r('a',{'篇章結構':s(3,6),'語意連貫':s(1,4),'字彙':s(6,7),'推論':s(4,6),'文法':s(5,9),'細節':s(1,1),'主旨':s(1,2)});
+r('b',{'篇章結構':s(3,6),'語意連貫':s(1,4),'文法':s(5,9)});
+r('c',{'Words in Context':s(3,6),'文法':s(5,9),'推論':s(2,3)});
+</script></html>
