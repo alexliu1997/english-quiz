@@ -1,0 +1,31 @@
+<!DOCTYPE html><meta charset="utf-8"><title>check</title><style>body{margin:0;background:#888}#b{display:flex;gap:10px}iframe{border:0;flex:none;background:#fff}</style><div id="b" aria-hidden="true"></div>
+<script src="../view-utils.js"></script><script src="../mock-api.js"></script>
+<script>
+// 上線前檢查用：用網站自己的假後端先放一次作答，再並排打開學生頁或老師頁。?role=&w=&h=&dark=1&f=#hash~要按的按鈕|…
+(async () => {
+  const q = new URLSearchParams(location.search), role = q.get('role') || 'student', M = QuizMock;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const signIn = async who => { const a = await M.call('login', { account: who, password: '123456' }); localStorage.setItem('quizUser', JSON.stringify({ account: a.account, name: '同學', role: a.role })); };
+  localStorage.clear(); M.reset();
+  localStorage.setItem('quizTheme', q.get('dark') ? 'dark' : 'light');
+  await signIn('student01');
+  const exams = (await M.call('listExams')).exams, paper = exams[0].papers[0];
+  const full = await M.call('getPaper', { paperId: paper.id }), ans = {};
+  full.questions.forEach((x, i) => { if (i % 4 !== 3) ans[x.id] = x.type === 'fill' ? 'suggest' : x.type === 'match' ? x.items.map((_, n) => n) : x.type === 'order' ? x.options.map((_, n) => n) : i % 3; });
+  const sub = await M.call('submit', { mode: 'paper', paperId: paper.id, attemptId: 'c1', answers: ans });
+  if (role === 'teacher') await signIn('teacher01');
+  for (const spec of (q.get('f') || '').split('|')) {
+    const [hash, ...clicks] = spec.split('~'), i = document.createElement('iframe');
+    i.style.width = (q.get('w') || 390) + 'px'; i.style.height = (q.get('h') || 844) + 'px';
+    i.src = '../' + (role === 'teacher' ? 'teacher' : 'index') + '.html?mock=1#' + hash.replace('SUB', sub.submissionId);
+    document.getElementById('b').append(i); await new Promise(r => i.onload = r); await wait(1400);
+    for (const c of clicks) {
+      const d = i.contentDocument;
+      if (/^scroll:/.test(c)) { const el = d.querySelector(c.slice(7)); el && i.contentWindow.scrollTo(0, el.getBoundingClientRect().top + i.contentWindow.scrollY - 12); }
+      else { const el = d.querySelector(c); if (el) el.click(); else console.log('no', c); }
+      await wait(900);
+    }
+  }
+  document.title = 'ready';
+})();
+</script>
