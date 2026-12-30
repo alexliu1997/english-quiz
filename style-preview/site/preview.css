@@ -1,6 +1,7 @@
 /* 預覽頁自己的外框：上方切換列和總覽。和網站本身的樣式分開，class 一律 pv- 開頭。 */
 :root{--pv:97px}
-.pv-shot{--pv:0px;scrollbar-width:none}
+.pv-shot{--pv:0px}
+.pv-shot,.pv-shot *{scrollbar-width:none}
 .pv-bar{position:sticky;top:0;z-index:180;height:var(--pv);background:#17181a;color:#f1f1ef;border-bottom:1px solid #000;view-transition-name:pvbar;
   font:500 14px/20px -apple-system,Roboto,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:normal}
 .pv-shot .pv-bar{display:none}

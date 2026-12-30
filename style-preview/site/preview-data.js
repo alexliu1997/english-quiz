@@ -1,4 +1,11 @@
 'use strict';
+// 只有截圖（?shot=1）時用：好幾格同時開，各用各的暫存，不要互相影響
+if (/[?&]shot=1/.test(location.search)) (function () {
+  var m = {};
+  function set(k, v) { m[k] = String(v); }
+  var box = { getItem: function (k) { return k in m ? m[k] : null; }, setItem: set, removeItem: function (k) { delete m[k]; } };
+  Object.defineProperty(window, 'localStorage', { value: box, configurable: true });
+}());
 // 預覽用的示範資料：題目、文章都是自己寫的，帳號是假的。交給 mock-api.js 的 seed() 用。
 window.PREVIEW_SEED = function () {
   function q(id, exam, type, stem, extra) {

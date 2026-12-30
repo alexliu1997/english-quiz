@@ -104,7 +104,6 @@
   });
   cards();
 
-  if (shot) window.addEventListener('storage', function (e) { e.stopImmediatePropagation(); }, true); // 截圖時好幾格同時開，不要互相影響
   // ---- 開始：重置假資料、放六次作答紀錄 ----
   window.confirm = function () { return true; }; // 這個頁面跳不出瀏覽器的確認視窗
   window.addEventListener('hashchange', function () { setTimeout(markView, 0); });
