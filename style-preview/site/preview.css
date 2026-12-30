@@ -49,6 +49,14 @@ html[data-theme=dark] .pv-lead{color:#b9bbbe}
 html[data-theme=dark] .pv-seg{background:#2a2c2f}
 html[data-theme=dark] .pv-seg button[aria-pressed=true]{background:#efefec;color:#17181a}
 .pv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+/* 現在和小改進，一組一組並排；寬螢幕兩組一排，說明放在圖上面 */
+.pv-pairs{display:grid;gap:32px}
+.pv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.pv-why{grid-column:1/-1}
+.pv-why h2{margin-block:0 4px}
+.pv-why ul{margin:0;padding:0;list-style:none}
+.pv-why li+li{margin-top:4px}
+@media(min-width:900px){.pv-pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 56px}.pv-pair{grid-template-rows:auto 1fr;gap:16px 20px}}
 @media(min-width:720px){.pv-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px}}
 .pv-card{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
 .pv-card img{display:block;width:100%;height:auto;aspect-ratio:390/700;object-fit:cover;object-position:top;border-radius:12px;background:#fff;box-shadow:0 1px 2px #0002,0 10px 24px -14px #0006}

@@ -161,7 +161,7 @@ var QuizResult = (function () {
         '<p class="tip">下次練習建議優先加強「' + V.esc(weak.skill) + '」。</p>' : '') +
         '<div class="distribution">' + (chart ? '<div>' + chart + '<p class="skill-key">從頂端順時針依序為 ' +
           skillRows.map(function (r,i) { return (i+1) + ' ' + V.esc(r.skill); }).join('、') + '</p></div>' : '') + '<div>' + skillRows.map(function (row, i) {
-        return '<div class="qr-skill"><span class="name">' + (chart ? (i+1) + '. ' : '') + V.esc(row.skill) + '</span>' +
+        return '<div class="qr-skill"><span class="name">' + (chart ? '<span class="digit">' + (i+1) + '. </span>' : '') + V.esc(row.skill) + '</span>' +
           '<span class="qr-bar"><i style="width:' + row.percent + '%"></i></span>' +
           '<span class="nums">' + V.fmtScore(row.earned) + ' / ' +
           V.fmtScore(row.max) + '（' + row.percent + '%）</span></div>';

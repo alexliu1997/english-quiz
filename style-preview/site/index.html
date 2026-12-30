@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刷題網站風格比較</title>
-<meta name="claude:search" content="刷題網站的風格比較：同一個英文刷題網站套上六種設計風格，再加上現在的樣子，可以切換著看登入、首頁、選卷、作答和批改畫面，也能實際作答交卷。題目是示範的，不會連到正式網站。">
+<meta name="claude:search" content="刷題網站的風格比較：英文刷題網站現在的樣子，加上五個不改風格的小改進，左右對照，也能切換看先前比過的六種設計風格，包括登入、首頁、選卷、作答和批改畫面，也能實際作答交卷。題目是示範的，不會連到正式網站。">
 <meta name="theme-color" content="#f6f2ea">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23203451'/%3E%3Cpath d='M6 15 26 7 19 26 15 18Z' fill='%23f7c86e'/%3E%3Cpath d='M15 18 26 7' stroke='%23203451' stroke-width='1.4'/%3E%3C/svg%3E">
@@ -92,29 +92,19 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 <body class="pv-home">
 <nav class="pv-bar" aria-label="預覽切換"><div class="pv-chips" role="group" aria-label="風格"></div><div class="pv-tabs" role="group" aria-label="畫面"></div></nav>
 <main class="pv-over"><div class="pv-in">
-<h1>刷題網站的七種樣子</h1>
-<p class="pv-lead">點一張圖就能打開，可以真的作答、交卷。題目是示範的，正式網站沒有動。</p>
-<div class="pv-seg" role="group" aria-label="比較哪個畫面"><button type="button" data-shot="take" aria-pressed="true">作答</button><button type="button" data-shot="home" aria-pressed="false">首頁</button><button type="button" data-shot="result" aria-pressed="false">批改</button></div>
-<div class="pv-grid"></div>
-<h2>我會選 Basecamp</h2>
-<p>刷題時，紅色和綠色最好留給「答錯」和「答對」。現在選到的答案是紅色，很像答錯。Basecamp 的按鈕是藍色，選到的答案會畫上螢光筆，跟對錯分得開，也像平常在考卷上畫重點。</p>
-<h2>每一種的優點和代價</h2>
-<ul class="pv-list">
-<li><b>現在</b><span>和插圖最搭，有自己的味道。</span><i>選到的答案和「答錯」都是紅色。</i></li>
-<li><b>Todoist</b><span>和現在最接近，學生不用重新習慣。</span><i>按鈕也是紅色，一樣會和「答錯」混在一起。</i></li>
-<li><b>Notion</b><span>每種考試一個粉彩色，在首頁很好分。</span><i>紫色配粉彩很常見，比較沒有自己的個性。</i></li>
-<li><b>Basecamp</b><span>選到的答案有螢光筆，畫面安靜好讀。</span><i>首頁比較素，原本的深藍配金色會不見。</i></li>
-<li><b>Clay</b><span>首頁最活潑，適合國中生。</span><i>考多益、雅思的大人可能覺得太跳。圓體標題要多下載一套中文字型。</i></li>
-<li><b>IBM</b><span>選項方正清楚，最像正式考試。</span><i>比較冷，像辦公軟體。</i></li>
-<li><b>Perplexity</b><span>文章用襯線字，讀起來像書，適合 SAT 和雅思。</span><i>顏色最少。中文標題也要多下載一套字型。</i></li>
-</ul>
-<h2>換成 Basecamp 要改多少</h2>
+<h1>風格不變，五個小改進</h1>
+<p class="pv-lead">配色、字體和插圖都是現在的。每一組左邊是現在，右邊是改過的，點圖就能打開來作答。正式網站沒有動。</p>
+<div class="pv-pairs"></div>
+<h2>要改多少</h2>
 <ul class="pv-list duo">
-<li><b>要改</b><span>兩組顏色（淺色和深色）、圓角、陰影、英文字型，還有程式裡一百多處單獨寫的顏色，大約一半在登入頁和首頁。</span></li>
-<li><b>不用改</b><span>版面、功能、題目、插圖、中文字型，還有試算表那邊的程式。</span></li>
-<li><b>要另外看</b><span>老師頁用同一套樣式，會跟著變。這個預覽只有學生頁。</span></li>
+<li><b>要改</b><span>約三十行樣式，加上批改頁雷達圖的一小段程式。</span></li>
+<li><b>不用改</b><span>題目、帳號、作答紀錄，還有試算表那邊的程式。</span></li>
+<li><b>老師頁</b><span>檢討作答時用同一張雷達圖，會一起變。這個預覽只有學生頁。</span></li>
 </ul>
 
+<h2>先前比過的六種風格</h2>
+<div class="pv-seg" role="group" aria-label="比較哪個畫面"><button type="button" data-shot="take" aria-pressed="true">作答</button><button type="button" data-shot="home" aria-pressed="false">首頁</button><button type="button" data-shot="result" aria-pressed="false">批改</button></div>
+<div class="pv-grid"></div>
 </div></main>
 <div id="app" class="app"></div>
 <script src="ui.js"></script>

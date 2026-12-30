@@ -11,7 +11,12 @@
     { id: 'ibm', name: 'IBM', look: '方角、藍色、像正式考試', dots: ['#f4f4f4', '#0f62fe'] },
     { id: 'perplexity', name: 'Perplexity', look: '冷白底、墨黑、襯線字', dots: ['#eef1f1', '#0b2833'] }
   ];
-  var PICK = 'basecamp';
+  var PAIRS = [
+    { view: 'take', name: '作答', notes: ['<b>選到的答案</b>：從紅色改成深藍，不會看起來像答錯。', '<b>下一題</b>：最常按的按鈕變成實心。「交卷」到最後一題才變成實心。'] },
+    { view: 'result', name: '批改', notes: ['<b>分數和圖表</b>：改成深藍，紅色只留給答錯。「文法」「字彙」直接寫在圖上，不用再對數字。'] },
+    { view: 'home', name: '首頁', notes: ['<b>考試卡</b>：手機上變矮，一個畫面看得到四種考試，不用一直往下滑。'] },
+    { view: 'exam', name: '選卷', notes: ['<b>做過的考卷</b>：按鈕改成外框，還沒做的一眼就找得到。'] }
+  ];
   var VIEWS = [['login', '登入'], ['home', '首頁'], ['exam', '選卷'], ['take', '作答'], ['result', '批改']];
   var root = document.documentElement, query = new URLSearchParams(location.search);
   var shot = query.get('shot') === '1';
@@ -90,15 +95,22 @@
 
   // ---- 總覽 ----
   function cards() {
-    $('.pv-grid', over).innerHTML = STYLES.map(function (s) {
-      return '<button type="button" class="pv-card' + (s.id === PICK ? ' pick' : '') + '" data-id="' + s.id + '">' +
-        '<img src="shots/' + s.id + '-' + shotView + '.webp" width="390" height="700" alt="' + s.name + '風格的畫面">' +
-        '<strong>' + s.name + (s.id === PICK ? '（我推薦）' : '') + '</strong><span>' + s.look + '</span></button>';
+    $('.pv-grid', over).innerHTML = STYLES.filter(function (s) { return s.id !== 'now' && s.id !== 'tuned'; }).map(function (s) {
+      return '<button type="button" class="pv-card" data-id="' + s.id + '">' +
+        '<img src="shots/' + s.id + '-' + shotView + '.webp" width="390" height="700" loading="lazy" alt="' + s.name + '風格的畫面">' +
+        '<strong>' + s.name + '</strong><span>' + s.look + '</span></button>';
     }).join('');
   }
+  $('.pv-pairs', over).innerHTML = PAIRS.map(function (p) {
+    return '<section class="pv-pair"><div class="pv-why"><h2>' + p.name + '</h2><ul>' + p.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
+      ['now', 'tuned'].map(function (id) {
+        return '<button type="button" class="pv-card" data-id="' + id + '" data-view="' + p.view + '"><img src="shots/' + id + '-' + p.view +
+          '.webp" width="390" height="700" alt="' + (id === 'now' ? '現在' : '改過') + '的' + p.name + '畫面"><strong>' + (id === 'now' ? '現在' : '小改進') + '</strong></button>';
+      }).join('') + '</section>';
+  }).join('');
   over.addEventListener('click', function (e) {
     var card = e.target.closest('.pv-card'), seg = e.target.closest('[data-shot]');
-    if (card) { setStyle(card.dataset.id); window.scrollTo(0, 0); go(shotView); }
+    if (card) { setStyle(card.dataset.id); window.scrollTo(0, 0); go(card.dataset.view || shotView); }
     if (seg) {
       shotView = seg.dataset.shot;
       each('[data-shot]', over, function (b) { b.setAttribute('aria-pressed', String(b === seg)); });

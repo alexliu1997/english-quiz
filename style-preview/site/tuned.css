@@ -22,9 +22,9 @@ html[data-tuned] .tip{background:var(--warn-soft)}
 html[data-tuned] .trend a:is(:last-child,:hover){color:var(--fg)}
 html[data-tuned] .trend a:is(:last-child,:hover) i{background:var(--pick)}
 .radar .word{display:none}
-html[data-tuned] .radar.named{overflow:visible;display:block;margin-block:8px 20px}
+html[data-tuned] .radar.named{overflow:visible;display:block;margin-block:4px -12px}
 html[data-tuned] .radar.named .word{display:inline;font-size:15px;font-weight:600}
-html[data-tuned] .radar.named .digit,html[data-tuned] .radar.named+.skill-key{display:none}
+html[data-tuned] .radar.named .digit,html[data-tuned] .radar.named+.skill-key,html[data-tuned] .distribution:has(.radar.named) .qr-skill .digit{display:none}
 
 /* 4 首頁：插圖後面的方塊消失；手機上考試卡變矮 */
 html[data-tuned]:not([data-theme=dark]) .illustrated:after{filter:brightness(1.07)}
