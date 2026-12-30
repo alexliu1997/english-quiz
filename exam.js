@@ -396,7 +396,7 @@ var options = '<option value="">請選擇</option>' +
           (wide ? '' : '</details>') +
           main +
           '<div class="qe-foot">' +
-            '<button type="button" class="qe-btn primary" data-submit' +
+            '<button type="button" class="qe-btn ' + (phase === 'answering' && current < questions.length - 1 ? 'later' : 'primary') + '" data-submit' +
               (phase !== 'answering' ? ' disabled' : '') + '>' +
               (phase !== 'answering' ? '已交卷' : '交卷') + '</button>' +
             '<span class="qe-nav">' +
@@ -405,7 +405,7 @@ var options = '<option value="">請選擇</option>' +
               markText(q) + '</button>' +
             '<button type="button" class="qe-btn" data-prev' +
               (current === 0 ? ' disabled' : '') + '>上一題</button>' +
-            '<button type="button" class="qe-btn" data-next' +
+            '<button type="button" class="qe-btn' + (current < questions.length - 1 ? ' next' : '') + '" data-next' +
               (current >= questions.length - 1 ? ' disabled' : '') + '>下一題</button>' +
             '</span>' +
           '</div>' +

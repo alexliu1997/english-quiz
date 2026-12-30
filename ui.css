@@ -10,7 +10,8 @@ html[data-theme=light]{color-scheme:light}
     --accent:#f2a391;--accent-soft:#43303b;--fill:#b0463d;--fill-hover:#c2544a;
     --warn:#f7c86e;--warn-soft:#3b321f;--navy:#2c456d;--on-navy:#fff9ec;
     --ok:#9bd8b4;--ok-soft:#1d3d35;--bad:#ffb3aa;--bad-soft:#4a2530;--bad-line:#7d3a42;
-    --shadow:0 5px 16px #0004;--shadow-up:0 14px 34px #0007}
+    --shadow:0 5px 16px #0004;--shadow-up:0 14px 34px #0007;
+    --pick:#a9c3ec;--pick-soft:#2c456d;--on-pick:#101a2a}
   html[data-theme=dark] :is(.folio .hero,.folio .cover,.daily){background:#1d3050}
   html[data-theme=dark] .folio header{border-color:var(--line);color:var(--fg)}
   html[data-theme=dark] .folio header b i{color:var(--accent)}
@@ -20,9 +21,9 @@ html[data-theme=light]{color-scheme:light}
   html[data-theme=dark] .folio .cta{background:var(--fill)}
   /* 題目圖多半是白底掃描，深色模式保留白底才看得清楚 */
   html[data-theme=dark] img[data-zoom]{background:#fff}
-  html[data-theme=dark] .illustrated:after{mix-blend-mode:normal;border-radius:12px}
+  html[data-theme=dark] .illustrated:after{mix-blend-mode:normal;border-radius:12px;filter:brightness(.88)}
   html[data-theme=dark] .trend i{background:#7f9cc0}
-  html[data-theme=dark] .trend a:is(:last-child,:hover) i{background:#d9685c}
+  html[data-theme=dark] .trend a:is(:last-child,:hover) i{background:var(--pick)}
 }
 body{transition:background-color .3s}
 ::selection{background:#f7c86e88}
@@ -125,6 +126,10 @@ body:has(.qe-foot,.review-steps:not(:empty)) .toasts{bottom:calc(84px + env(safe
 .compose .checks label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
 .compose .checks label:has(:checked){font-weight:600}
 .paper-row{padding:12px 4px;border-radius:8px;transition:background-color .15s}
+.paper-meta{display:block;margin-top:2px}
+.btn.again{border-color:var(--line2);color:var(--accent)}
+/* 首頁考試卡：插圖後面不要露出方塊；手機上改成矮的一列 */
+.illustrated:after{filter:brightness(1.07)}
 .paper-going{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;color:var(--warn);background:var(--warn-soft);border:1px solid var(--gold)}
 .paper-name{overflow-wrap:anywhere}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -152,10 +157,10 @@ body:has(.qe-foot,.review-steps:not(:empty)) .toasts{bottom:calc(84px + env(safe
 .qe-count{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .qe-font{padding:4px 12px;min-height:38px;font-family:Georgia,serif;font-weight:700}
 .qe-progress{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin:0 0 12px}
-.qe-progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--fill),var(--gold));transform-origin:left;transition:transform .5s var(--ease)}
+.qe-progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--pick),var(--gold));transform-origin:left;transition:transform .5s var(--ease)}
 .qe-num{position:relative;transition:background-color .2s,color .2s,border-color .2s,transform .2s var(--spring)}
-.qe-num:hover{border-color:var(--accent)}
-.qe-num.answered.marked{background:linear-gradient(135deg,var(--warn-soft) 50%,var(--accent-soft) 50%)}
+.qe-num:hover{border-color:var(--pick)}
+.qe-num.answered.marked{background:linear-gradient(135deg,var(--warn-soft) 50%,var(--pick-soft) 50%)}
 .qe-num.marked::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:2px solid var(--surface)}
 .qe-opt{display:flex;align-items:flex-start;gap:12px;font-size:1em}
 .qe-opt-text{flex:1;min-width:0;padding-top:1px;overflow-wrap:anywhere}
@@ -163,8 +168,11 @@ body:has(.qe-foot,.review-steps:not(:empty)) .toasts{bottom:calc(84px + env(safe
   font-size:14px;font-weight:700;line-height:1;transition:background-color .2s,color .2s,border-color .2s,transform .32s var(--spring)}
 .qe-opt.selected{font-weight:inherit}
 .qe-opt.selected .qe-opt-text{font-weight:600}
-.qe-opt.selected .qe-key{background:var(--fill);border-color:var(--fill);color:#fff;transform:scale(1.08)}
+.qe-opt.selected .qe-key{background:var(--pick);border-color:var(--pick);color:var(--on-pick);transform:scale(1.08)}
 .qe-opt:disabled{cursor:default}
+/* 最常按的「下一題」實心；「交卷」到最後一題才實心（class 由 exam.js 給） */
+.qe-btn.next{background:var(--navy);border-color:var(--navy);color:var(--on-navy);font-weight:700}
+.qe-btn.later{background:transparent;border-color:var(--line2);color:var(--accent);font-weight:700}
 .qe-fill{background:var(--surface);border-color:var(--line2);font-size:max(16px,1em)}
 .qe-fill:focus{border-color:var(--accent)}
 .qe-match-row select{border-color:var(--line2);max-width:100%;font-size:max(16px,1em)}
@@ -233,7 +241,9 @@ img[data-zoom]:not(.is-loaded){background:var(--line)}
 .qr-tally .right{background:var(--ok-soft);color:var(--ok)}
 .qr-tally .wrong{background:var(--bad-soft);color:var(--bad)}
 .radar .grid{fill:none;stroke:var(--line)}
-.radar .shape{fill:color-mix(in srgb,var(--fill) 24%,transparent);stroke:var(--fill);stroke-width:2;stroke-linejoin:round;transform-origin:100px 100px}
+.named .radar{display:block;overflow:visible;margin-block:4px -12px}
+.named .radar text{font-size:15px;font-weight:600}
+.radar .shape{fill:color-mix(in srgb,var(--pick) 24%,transparent);stroke:var(--pick);stroke-width:2;stroke-linejoin:round;transform-origin:100px 100px}
 .qr-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 14px}
 .qr-map{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 300px}
 .qr-dot{min-width:34px;height:34px;padding:0 6px;border-radius:9px;border:1px solid transparent;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
@@ -369,6 +379,14 @@ img[data-zoom]:not(.is-loaded){background:var(--line)}
   .subjects,.exam-grid{gap:24px}
 }
 @media screen and (min-width:1000px){.exam-grid>*{margin:0}}
+@media screen and (max-width:680px){
+  .subjects{gap:12px}
+  .subject.illustrated{grid-template-columns:auto 1fr 88px;gap:2px 12px;padding-block:12px}
+  .subject.illustrated:after{grid-column:3;grid-row:1/4}
+  .subject.illustrated :is(small,strong){grid-column:1/3}
+  .subject.illustrated strong{margin-top:0}
+  .subject.illustrated b{border-top:0;padding-top:0;margin-top:0}
+}
 @media screen and (max-width:899px){
   .review-tools label{display:grid;gap:4px}
 }
