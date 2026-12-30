@@ -104,6 +104,7 @@
   });
   cards();
 
+  if (shot) window.addEventListener('storage', function (e) { e.stopImmediatePropagation(); }, true); // 截圖時好幾格同時開，不要互相影響
   // ---- 開始：重置假資料、放六次作答紀錄 ----
   window.confirm = function () { return true; }; // 這個頁面跳不出瀏覽器的確認視窗
   window.addEventListener('hashchange', function () { setTimeout(markView, 0); });
@@ -120,6 +121,10 @@
     } catch (e) { console.error(e); }
     setStyle(query.get('style') || 'now');
     if (query.get('dark') === '1') root.setAttribute('data-theme', 'dark');
-    if (shot || query.get('view')) { if (shot) root.classList.add('pv-shot'); go(query.get('view') || 'take'); }
+    if (shot || query.get('view')) {
+      if (shot) root.classList.add('pv-shot');
+      await go(query.get('view') || 'take');
+      if (query.get('y')) setTimeout(function () { window.scrollTo(0, Number(query.get('y'))); }, 700);
+    }
   }());
 }());

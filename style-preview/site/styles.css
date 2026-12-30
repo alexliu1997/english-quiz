@@ -39,6 +39,7 @@ html[data-style] .daily small{color:var(--hero-sub);letter-spacing:.04em}
 html[data-style] .daily p{color:var(--hero-sub)}
 html[data-style] :is(.daily img,.folio .cover .portrait){clip-path:var(--hero-img);filter:var(--hero-filter)}
 html[data-style] .subject small{letter-spacing:.04em}
+html[data-style] .illustrated:after{filter:brightness(1.07)}
 html[data-style] .folio header{border-color:var(--line)}
 html[data-style] .folio header :is(b,small){color:var(--fg)}
 html[data-style] .folio header b i{color:var(--accent);font-style:normal}
