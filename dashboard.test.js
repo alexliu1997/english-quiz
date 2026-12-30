@@ -28,9 +28,15 @@ assert(!el.innerHTML.includes('class="tip"'));
 assert(graph.includes('height:4px'));
 assert(graph.includes('得分率 0%'));
 assert(!el.innerHTML.includes('skill-key'));
+// 名稱短：直接寫在雷達圖角上，不用數字對照；名稱長：照舊用數字＋說明
 result.render(el,data);
-assert(el.innerHTML.includes('skill-key'));
+assert(el.innerHTML.includes('>&lt;b&gt;</text>'));
+assert(!el.innerHTML.includes('skill-key'));
 assert(!el.innerHTML.includes('<b>'));
+result.render(el,{...data,bySkill:{'Words in Context':score,B:score,C:score}});
+assert(el.innerHTML.includes('skill-key'));
+assert(el.innerHTML.includes('>1</text>'));
+assert(!el.innerHTML.includes('Words in Context</text>'));
 const teacher = require('fs').readFileSync('teacher.html','utf8');
 vm.runInNewContext(teacher.slice(teacher.indexOf('function categoryReport('),teacher.indexOf('function viewStudents(')),ctx);
 const report = ctx.categoryReport([{exam:'SAT',papers:['考古題',' 模擬題 ','','考古',undefined].map((category,id)=>({id,category}))}]);
