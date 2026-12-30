@@ -124,7 +124,7 @@
     if (shot || query.get('view')) {
       if (shot) root.classList.add('pv-shot');
       await go(query.get('view') || 'take');
-      if (query.get('y')) setTimeout(function () { window.scrollTo(0, Number(query.get('y'))); }, 700);
+      if (query.get('n')) setTimeout(function () { window.scrollTo(0, $('.qr-q[data-n="' + query.get('n') + '"]').getBoundingClientRect().top + window.scrollY - 16); }, 700);
     }
   }());
 }());
