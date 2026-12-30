@@ -64,7 +64,7 @@ var QuizOrder = (function () {
     if (!loading) {
       loading = new Promise(function (resolve, reject) {
         var s = document.createElement('script');
-        s.src = 'dnd-kit.js?v=0.5.4';
+        s.src = 'dnd-kit.js';
         s.onload = function () { resolve(window.QuizDnd); };
         s.onerror = function () { loading = null; s.remove(); reject(new Error('dnd-kit 沒有載入')); };
         document.head.appendChild(s);

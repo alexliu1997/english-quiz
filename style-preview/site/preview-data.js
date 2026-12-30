@@ -1,6 +1,8 @@
 'use strict';
-// 只有截圖（?shot=1）時用：好幾格同時開，各用各的暫存，不要互相影響
-if (/[?&]shot=1/.test(location.search)) (function () {
+// 改用頁面自己的暫存，兩種情況：瀏覽器不給用 localStorage；截圖時（?shot=1）好幾格同時開，不要互相影響
+if (/[?&]shot=1/.test(location.search) || !(function () {
+  try { localStorage.setItem('pvTest', '1'); localStorage.removeItem('pvTest'); return true; } catch (e) { return false; }
+}())) (function () {
   var m = {};
   function set(k, v) { m[k] = String(v); }
   var box = { getItem: function (k) { return k in m ? m[k] : null; }, setItem: set, removeItem: function (k) { delete m[k]; } };

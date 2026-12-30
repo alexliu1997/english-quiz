@@ -108,6 +108,12 @@
   // ---- 開始：重置假資料、放六次作答紀錄 ----
   window.confirm = function () { return true; }; // 這個頁面跳不出瀏覽器的確認視窗
   window.addEventListener('hashchange', function () { setTimeout(markView, 0); });
+  // 放這一頁的 App 可能會自己改深淺色；比較時以頁面裡的太陽／月亮按鈕為準
+  var fixes = 0;
+  new MutationObserver(function () {
+    var want = localStorage.getItem('quizTheme');
+    if (want && root.getAttribute('data-theme') !== want && fixes++ < 20) root.setAttribute('data-theme', want);
+  }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   (async function () {
     try {
       QuizMock.reset(); setUser(null);
@@ -120,7 +126,7 @@
       }
     } catch (e) { console.error(e); }
     setStyle(query.get('style') || 'now');
-    if (query.get('dark') === '1') root.setAttribute('data-theme', 'dark');
+    if (query.get('dark') === '1') { localStorage.setItem('quizTheme', 'dark'); root.setAttribute('data-theme', 'dark'); }
     if (shot || query.get('view')) {
       if (shot) root.classList.add('pv-shot');
       await go(query.get('view') || 'take');

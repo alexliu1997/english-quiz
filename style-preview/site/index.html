@@ -17,8 +17,8 @@
   document.documentElement.setAttribute('data-theme', t);
 }());
 </script>
-<link rel="preload" as="image" href="folio.webp?v=a701c41c" fetchpriority="high">
-<link rel="stylesheet" href="exam.css?v=quiz261229a">
+<link rel="preload" as="image" href="folio.webp" fetchpriority="high">
+<link rel="stylesheet" href="exam.css">
 <style>
 
 .app:has(.folio,.daily){max-width:1132px;padding-top:0}
@@ -83,7 +83,7 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
   .folio article .row{gap:6px}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=quiz261229a">
+<link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@700&amp;family=Figtree:wght@600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Inter:wght@400..700&amp;family=Newsreader:opsz,wght@6..72,400..600&amp;family=Noto+Serif+TC:wght@600&amp;display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="preview.css">
@@ -116,15 +116,15 @@ article{min-width:0}article input{background:#f6f2ea}article .row{flex-direction
 
 </div></main>
 <div id="app" class="app"></div>
-<script src="ui.js?v=quiz261229a"></script>
-<script src="image-manifest.js?v=quiz261229a"></script>
-<script src="view-utils.js?v=quiz261229a"></script>
-<script src="api-client.js?v=quiz261229a"></script>
+<script src="ui.js"></script>
+<script src="image-manifest.js"></script>
+<script src="view-utils.js"></script>
+<script src="api-client.js"></script>
 <script src="preview-data.js"></script>
-<script src="mock-api.js?v=quiz261229a"></script>
-<script src="order.js?v=quiz261229a"></script>
-<script src="exam.js?v=quiz261229a"></script>
-<script src="result-view.js?v=quiz261229a"></script>
+<script src="mock-api.js"></script>
+<script src="order.js"></script>
+<script src="exam.js"></script>
+<script src="result-view.js"></script>
 <script>
 'use strict';
 var V = window.QuizView;
@@ -214,7 +214,7 @@ function showError(el, e, retry) {
 function viewLogin(mode) {
   mode = mode || 'login';
   app.innerHTML = '<div class="folio"><header><b>English <i>Quiz</i></b><small>STUDENT EDITION</small>' + (ui('themeButton') || '') + '</header>' +
-    '<div class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp?v=a701c41c" alt=""></div></div>' +
+    '<div class="hero"><div class="cover"><small>THE ENGLISH WORKBOOK</small><h1>Small steps.<br><em>Bigger worlds.</em></h1><p>每天一小步，邁向更大的世界</p><div class="cover-art"><img class="portrait" src="folio.webp" alt=""></div></div>' +
     '<article><small>' + (mode === 'login' ? 'SIGN IN' : 'REGISTER') + '</small><h2>' + (mode === 'login' ? '歡迎回來' : '註冊') + '</h2>' +
     (expired ? '<p role="alert">登入已過期，請用原帳號重新登入。' +
       (heldAttempt ? '登入後會重新確認交卷。' : '') +
@@ -281,7 +281,7 @@ function viewLogin(mode) {
 // ---------- 首頁：被指派的考試 ----------
 function banner(title, note) {
   return '<section class="daily"><div><small>DAILY PRACTICE</small><h2>' + V.esc(title) +
-    '</h2><p>' + V.esc(note) + '</p></div><img src="folio.webp?v=a701c41c" alt=""></section>';
+    '</h2><p>' + V.esc(note) + '</p></div><img src="folio.webp" alt=""></section>';
 }
 
 function trend(list) {
