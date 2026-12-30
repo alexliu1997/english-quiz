@@ -127,7 +127,7 @@ body:has(.qe-foot,.review-steps:not(:empty)) .toasts{bottom:calc(84px + env(safe
 .compose .checks label:has(:checked){font-weight:600}
 .paper-row{padding:12px 4px;border-radius:8px;transition:background-color .15s}
 .paper-meta{display:block;margin-top:2px}
-.btn.again{border-color:var(--line2);color:var(--accent)}
+.btn.again{border-color:var(--line2);color:var(--accent);font-weight:700}
 /* 首頁考試卡：插圖後面不要露出方塊；手機上改成矮的一列 */
 .illustrated:after{filter:brightness(1.07)}
 .paper-going{flex:none;font-size:12px;padding:2px 8px;border-radius:999px;color:var(--warn);background:var(--warn-soft);border:1px solid var(--gold)}
