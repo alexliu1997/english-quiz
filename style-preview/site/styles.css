@@ -120,14 +120,13 @@ html[data-style=basecamp][data-theme=dark]{--bg:#131f25;--page:#0b151b;--surface
   --hero:#1b2930;--hero-fg:#e1e5e8;--hero-sub:#a5b0b6;--bar:#35597d;
   --shadow:0 0 0 1px #ffffff14,0 8px 16px -8px #0006;--shadow-up:0 0 0 1px #ffffff24,0 16px 28px -10px #0009}
 html[data-style=basecamp] :is(.card,.qr-head,.qr-q,.qe-main,.qr-passage,.daily){border-color:transparent;box-shadow:var(--shadow)}
-html[data-style=basecamp] .qe-opt.selected{box-shadow:none}
-html[data-style=basecamp] .qe-opt.selected .qe-opt-text{flex:0 1 auto;padding:1px 6px;margin-inline-start:-6px;background:var(--marker)}
+html[data-style=basecamp] .qe-opt.selected{background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent)}
+html[data-style=basecamp] :is(.qe-opt.selected .qe-opt-text,.tip,.folio .cover em){text-decoration:underline;text-decoration-color:var(--marker);text-decoration-thickness:.72em;text-underline-offset:-.5em;text-decoration-skip-ink:none}
 html[data-style=basecamp] .app-nav a{border-color:transparent;background:transparent;border-radius:8px}
 html[data-style=basecamp] .app-nav a.on{background:var(--surface);color:var(--accent);box-shadow:var(--shadow)}
 html[data-style=basecamp] .daily h2{width:fit-content;padding:0 6px;margin-inline-start:-6px;background:var(--marker);font-size:clamp(20px,3vw,30px)}
-html[data-style=basecamp] .folio .cover em{background:var(--marker);padding:0 .12em;margin-inline-start:-.12em}
 html[data-style=basecamp] .tip{background:none;border:0;padding:4px 0}
-html[data-style=basecamp] .tip{text-decoration:underline;text-decoration-color:var(--marker);text-decoration-thickness:.5em;text-underline-offset:-.22em;text-decoration-skip-ink:none}
+html[data-style=basecamp] .qr-explain{border-inline-start-color:var(--marker)}
 
 /* ===== 4 Clay：奶油底、黑按鈕、飽和大色塊、圓體標題 ===== */
 html[data-style=clay]{--bg:#f7f2e3;--page:#fffaf0;--surface:#fff;--fg:#14120f;--muted:#5f5b53;--line:#e9e3d2;--line2:#918a7a;
