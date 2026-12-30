@@ -107,15 +107,18 @@ var QuizResult = (function () {
       var angle = 2 * Math.PI * i / rows.length;
       return [100 + r * Math.sin(angle), 100 - r * Math.cos(angle)];
     }
-    return '<svg class="radar" aria-hidden="true" viewBox="0 0 200 200">' +
+    var named = rows.every(function (row) { return String(row.skill).length <= 4; });
+    return '<svg class="radar' + (named ? ' named' : '') + '" aria-hidden="true" viewBox="0 0 200 200">' +
       [100, 75, 50, 25, null].map(function (level) {
         var points = rows.map(function (row, i) {
           return point(i, .74 * (level === null ? row.percent : level)).join(',');
         });
         return '<polygon points="' + points.join(' ') + '" fill="' + 'none" class="' + (level ? 'grid' : 'shape') + '"/>';
-      }).join('') + rows.map(function (_, i) {
-        var p = point(i, 90);
-        return '<text text-anchor="middle" x="' + p[0] + '" y="' + (p[1]+5) + '">' + (i+1) + '</text>';
+      }).join('') + rows.map(function (row, i) {
+        var p = point(i, 90), w = point(i, 84), side = Math.sin(2 * Math.PI * i / rows.length);
+        return '<text class="digit" text-anchor="middle" x="' + p[0] + '" y="' + (p[1]+5) + '">' + (i+1) + '</text>' +
+          (named ? '<text class="word" text-anchor="' + (Math.abs(side) < .1 ? 'middle' : side > 0 ? 'start' : 'end') +
+            '" x="' + w[0] + '" y="' + (w[1]+5) + '">' + V.esc(row.skill) + '</text>' : '');
       }).join('') + '</svg>';
   }
 

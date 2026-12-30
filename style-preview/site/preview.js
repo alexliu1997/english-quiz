@@ -3,6 +3,7 @@
 (function () {
   var STYLES = [
     { id: 'now', name: '現在', look: '米色底、深藍、磚紅', dots: ['#f6f2ea', '#993832'] },
+    { id: 'tuned', name: '小改進', look: '風格不變，只調幾個地方', dots: ['#e6ebf3', '#203451'] },
     { id: 'todoist', name: 'Todoist', look: '暖白底、紅按鈕、淡色塊', dots: ['#ffefe5', '#d23b2a'] },
     { id: 'notion', name: 'Notion', look: '白底、紫按鈕、粉彩卡片', dots: ['#e6e0f5', '#5645d4'] },
     { id: 'basecamp', name: 'Basecamp', look: '淡彩紙、藍按鈕、螢光筆', dots: ['#ffdc74', '#2170c6'] },
@@ -21,7 +22,8 @@
 
   function setStyle(id) {
     style = id;
-    if (id === 'now') root.removeAttribute('data-style'); else root.setAttribute('data-style', id);
+    root.toggleAttribute('data-tuned', id === 'tuned');
+    if (id === 'now' || id === 'tuned') root.removeAttribute('data-style'); else root.setAttribute('data-style', id);
     each('.pv-chip', bar, function (chip) {
       var on = chip.dataset.id === id;
       chip.setAttribute('aria-pressed', String(on));
