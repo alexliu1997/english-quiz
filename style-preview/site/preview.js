@@ -12,8 +12,8 @@
     { id: 'perplexity', name: 'Perplexity', look: '冷白底、墨黑、襯線字', dots: ['#eef1f1', '#0b2833'] }
   ];
   var PAIRS = [
-    { view: 'take', name: '作答', notes: ['<b>選到的答案</b>：從紅色改成深藍，不會看起來像答錯。', '<b>下一題</b>：最常按的按鈕變成實心。「交卷」到最後一題才變成實心。'] },
-    { view: 'result', name: '批改', notes: ['<b>分數和圖表</b>：改成深藍，考得好的時候不會一片紅。「文法」「字彙」直接寫在圖上，不用再對數字。'] },
+    { view: 'take', name: '作答', notes: ['<b>選到的答案</b>：從紅色改成深藍，不會看起來像答錯。', '<b>下一題</b>：最常按，改成實心按鈕。「交卷」到最後一題才變實心。'] },
+    { view: 'result', shot: 'score', name: '批改', notes: ['<b>分數和圖表</b>：改成深藍，考得好的時候不會一片紅。「文法」「字彙」直接寫在圖上，不用再對數字。'] },
     { view: 'home', name: '首頁', notes: ['<b>考試卡</b>：手機上矮了四成，少滑很多就看得到全部考試。'] },
     { view: 'exam', name: '選卷', notes: ['<b>做過的考卷</b>：按鈕改成外框，還沒做的一眼就找得到。'] }
   ];
@@ -104,7 +104,7 @@
   $('.pv-pairs', over).innerHTML = PAIRS.map(function (p) {
     return '<section class="pv-pair"><div class="pv-why"><h2>' + p.name + '</h2><ul>' + p.notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul></div>' +
       ['now', 'tuned'].map(function (id) {
-        return '<button type="button" class="pv-card" data-id="' + id + '" data-view="' + p.view + '"><img src="shots/' + id + '-' + p.view +
+        return '<button type="button" class="pv-card" data-id="' + id + '" data-view="' + p.view + '"><img src="shots/' + id + '-' + (p.shot || p.view) +
           '.webp" width="390" height="700" alt="' + (id === 'now' ? '現在' : '改過') + '的' + p.name + '畫面"><strong>' + (id === 'now' ? '現在' : '小改進') + '</strong></button>';
       }).join('') + '</section>';
   }).join('');

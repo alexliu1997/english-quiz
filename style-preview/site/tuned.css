@@ -8,6 +8,7 @@ html[data-tuned] .qe-opt.selected{background:var(--pick-soft);border-color:var(-
 html[data-tuned] .qe-opt.selected .qe-key{background:var(--pick);border-color:var(--pick);color:var(--on-pick)}
 html[data-tuned] .qe-opt:hover:not(.selected){border-color:var(--pick);box-shadow:var(--shadow)}
 html[data-tuned] .qe-num.answered:not(.marked){background:var(--pick-soft);color:var(--fg);border-color:var(--pick)}
+html[data-tuned] .qe-num:hover{border-color:var(--pick)}
 html[data-tuned] .qe-num.answered.marked{background:linear-gradient(135deg,var(--warn-soft) 50%,var(--pick-soft) 50%)}
 html[data-tuned] .qe-progress i{background:linear-gradient(90deg,var(--pick),var(--gold))}
 

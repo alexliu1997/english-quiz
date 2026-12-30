@@ -29,7 +29,9 @@ body.pv-home :is(#app,.pv-bar),body:not(.pv-home) .pv-over{display:none}
   :root{--pv:60px}
   .pv-shot{--pv:0px}
   .pv-chips{flex:1 1 auto;height:auto}
-  .pv-tabs{flex:none;width:420px}
+  .pv-tabs{flex:none;width:376px}
+  .pv-chips{gap:6px}
+  .pv-chip{padding:0 12px 0 8px;gap:6px}
 }
 
 /* 總覽 */
